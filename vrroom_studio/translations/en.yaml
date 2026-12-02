@@ -1,0 +1,28 @@
+configuration:
+  vrroom_host:
+    name: VRROOM IP Address / Hostname
+    description: Local IPv4 address or hostname of your HDFury VRROOM on your LAN.
+  vrroom_tcp_port:
+    name: Raw TCP Control Port
+    description: Persistent ASCII command & interrupt socket port on the VRROOM (default is 2222).
+  enable_ip_interrupt:
+    name: Enable Instant IP Interrupts (Push Telemetry)
+    description: Sends 'set ipinterrupt on' upon connection so VRROOM pushes HDMI/HDR/VRR state changes immediately.
+  enable_mqtt_discovery:
+    name: Enable MQTT Auto-Discovery Entities
+    description: Automatically registers zero-latency VRROOM sensors, input selectors, and action buttons in Home Assistant via Mosquitto MQTT.
+  poll_interval_sec:
+    name: Background Telemetry Sync Interval (Seconds)
+    description: Fallback refresh cadence for full status registers alongside instant TCP push interrupts.
+  input_0_name:
+    name: Input 0 Friendly Label
+    description: Display label for RX0 in the Ingress Matrix UI and MQTT Select entities.
+  input_1_name:
+    name: Input 1 Friendly Label
+    description: Display label for RX1 in the Ingress Matrix UI and MQTT Select entities.
+  input_2_name:
+    name: Input 2 Friendly Label
+    description: Display label for RX2 in the Ingress Matrix UI and MQTT Select entities.
+  input_3_name:
+    name: Input 3 Friendly Label
+    description: Display label for RX3 in the Ingress Matrix UI and MQTT Select entities.

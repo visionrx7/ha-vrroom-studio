@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VRROOM Studio</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #131c31;
+      --panel-alt: #1b2742;
+      --border: #263554;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 1.2rem; letter-spacing: 0.02em; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--err); }
+    .dot.online { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .col-12 { grid-column: span 12; }
+    .col-6 { grid-column: span 6; }
+    @media (max-width: 960px) {
+      .col-6 { grid-column: span 12; }
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .stat {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .stat-label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; }
+    .stat-val {
+      margin-top: 4px;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      word-break: break-word;
+    }
+    .matrix-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .matrix-label { width: 95px; font-weight: 600; font-size: 0.88rem; }
+    button {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 13px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); color: #fff; }
+    button.primary {
+      background: var(--accent);
+      color: #082f49;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    select, input[type="text"], input[type="file"] {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+    }
+    .console-box {
+      background: #050811;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      height: 260px;
+      overflow-y: auto;
+      padding: 10px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+    .log-line { margin-bottom: 4px; }
+    .log-tx { color: #38bdf8; }
+    .log-rx { color: #a7f3d0; }
+    .log-hex { color: #64748b; font-size: 0.73rem; margin-left: 8px; }
+    .cmd-bar { display: flex; gap: 8px; margin-top: 10px; }
+    .cmd-bar input { flex: 1; font-family: var(--mono); }
+    .edid-report {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--panel-alt);
+      font-size: 0.82rem;
+      font-family: var(--mono);
+      display: none;
+    }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>VRROOM Studio</h1>
+      <span class="pill"><span id="connDot" class="dot"></span><span id="connText">Connecting...</span></span>
+    </div>
+    <div class="toolbar">
+      <button onclick="sendCmd('get status')">Refresh Telemetry</button>
+      <button onclick="sendCmd('set hotplug')">Hotplug Reset</button>
+      <button onclick="triggerSnapshot()">Backup Snapshot</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card col-12">
+      <h2>Live HDMI 2.1 / FRL / eARC Telemetry</h2>
+      <div class="telemetry-grid">
+        <div class="stat"><div class="stat-label">RX0 Input Stream</div><div class="stat-val" id="st-rx0">—</div></div>
+        <div class="stat"><div class="stat-label">RX1 Input Stream</div><div class="stat-val" id="st-rx1">—</div></div>
+        <div class="stat"><div class="stat-label">TX0 Sink Output</div><div class="stat-val" id="st-tx0">—</div></div>
+        <div class="stat"><div class="stat-label">TX1 Sink Output</div><div class="stat-val" id="st-tx1">—</div></div>
+        <div class="stat"><div class="stat-label">eARC / Audio Out</div><div class="stat-val" id="st-earc">—</div></div>
+        <div class="stat"><div class="stat-label">HDR / DV Metadata</div><div class="stat-val" id="st-hdr">—</div></div>
+        <div class="stat"><div class="stat-label">Operation Mode</div><div class="stat-val" id="st-opmode">—</div></div>
+        <div class="stat"><div class="stat-label">Firmware</div><div class="stat-val" id="st-ver">—</div></div>
+      </div>
+    </section>
+
+    <section class="card col-6">
+      <h2>HDMI 2.1 Matrix Routing</h2>
+      <div class="matrix-row" id="row-tx0"><span class="matrix-label">TX0 Output:</span></div>
+      <div class="matrix-row" id="row-tx1"><span class="matrix-label">TX1 Output:</span></div>
+      <div class="matrix-row" id="row-aud"><span class="matrix-label">Audio Out:</span></div>
+      <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;">
+      <div class="matrix-row">
+        <span class="matrix-label">Op Mode:</span>
+        <button onclick="sendCmd('set opmode 0')">0: Splitter</button>
+        <button onclick="sendCmd('set opmode 1')">1: Matrix</button>
+        <button onclick="sendCmd('set opmode 2')">2: VRR Splitter</button>
+      </div>
+    </section>
+
+    <section class="card col-6">
+      <h2>HDR / Dolby Vision / LLDV & EDID Controls</h2>
+      <div class="matrix-row">
+        <span class="matrix-label">HDR Custom:</span>
+        <button onclick="sendCmd('set hdr 0')">Passthrough</button>
+        <button onclick="sendCmd('set hdr 1')">Force HDR10</button>
+        <button onclick="sendCmd('set hdr 2')">Force HLG</button>
+        <button onclick="sendCmd('set lldv on')">LLDV Auto</button>
+      </div>
+      <div class="matrix-row">
+        <span class="matrix-label">EDID Mode:</span>
+        <button onclick="sendCmd('set edidmode automix')">Automix</button>
+        <button onclick="sendCmd('set edidmode copytx0')">Copy TX0</button>
+        <button onclick="sendCmd('set edidmode custom')">Custom Table</button>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--border);margin:14px 0;">
+      <div class="matrix-row">
+        <input type="file" id="edidFile" accept=".bin,.edid" onchange="inspectEdid()" />
+        <select id="edidSlot">
+          <option value="1">Slot 1</option><option value="2">Slot 2</option>
+          <option value="3">Slot 3</option><option value="4">Slot 4</option>
+          <option value="5">Slot 5</option><option value="6">Slot 6</option>
+          <option value="7">Slot 7</option><option value="8">Slot 8</option>
+          <option value="9">Slot 9</option><option value="10">Slot 10</option>
+        </select>
+        <button class="primary" onclick="uploadEdid()">Validate & Upload</button>
+      </div>
+      <div id="edidReport" class="edid-report"></div>
+    </section>
+
+    <section class="card col-12">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h2 style="margin:0;">Live TCP 2222 / RS232 Console</h2>
+        <label style="font-size:0.8rem;color:var(--muted);">
+          <input type="checkbox" id="showHex" /> Show Hex Bytes
+        </label>
+      </div>
+      <div id="consoleBox" class="console-box"></div>
+      <form class="cmd-bar" onsubmit="submitConsole(event)">
+        <input type="text" id="cmdInput" placeholder="Enter VRROOM ASCII command (e.g., get status, set inseltx0 1, set cec on)..." />
+        <button type="submit" class="primary">Send LF</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    let inputsMap = {"0": "HDMI 0", "1": "HDMI 1", "2": "HDMI 2", "3": "HDMI 3"};
+    let ws = null;
+
+    function buildMatrixButtons() {
+      [["row-tx0", "inseltx0"], ["row-tx1", "inseltx1"], ["row-aud", "inselaud"]].forEach(([rowId, cmdKey]) => {
+        const container = document.getElementById(rowId);
+        const label = container.querySelector(".matrix-label").outerHTML;
+        container.innerHTML = label;
+        Object.entries(inputsMap).forEach(([idx, name]) => {
+          const btn = document.createElement("button");
+          btn.textContent = name;
+          btn.onclick = () => sendCmd(`set ${cmdKey} ${idx}`);
+          container.appendChild(btn);
+        });
+      });
+    }
+
+    function updateTelemetry(state) {
+      if (!state) return;
+      ["rx0", "rx1", "tx0", "tx1", "earc", "hdr", "opmode", "ver"].forEach(k => {
+        const el = document.getElementById(`st-${k}`);
+        if (el && state[k]) el.textContent = state[k];
+      });
+    }
+
+    function appendLog(entry) {
+      const box = document.getElementById("consoleBox");
+      const div = document.createElement("div");
+      div.className = "log-line " + (entry.dir === "tx" ? "log-tx" : "log-rx");
+      const arrow = entry.dir === "tx" ? "TX ▶ " : "RX ◀ ";
+      div.textContent = arrow + entry.ascii;
+      if (document.getElementById("showHex").checked && entry.hex) {
+        const hexSpan = document.createElement("span");
+        hexSpan.className = "log-hex";
+        hexSpan.textContent = `[${entry.hex}]`;
+        div.appendChild(hexSpan);
+      }
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function setConnectionBadge(connected, host) {
+      const dot = document.getElementById("connDot");
+      const txt = document.getElementById("connText");
+      dot.className = connected ? "dot online" : "dot";
+      txt.textContent = connected ? `Connected (${host || "TCP 2222"})` : `Reconnecting (${host || "VRROOM"})...`;
+    }
+
+    function connectWebSocket() {
+      const base = window.location.pathname.endsWith("/") ? window.location.pathname : window.location.pathname + "/";
+      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(`${proto}//${window.location.host}${base}ws`);
+
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "init") {
+          if (msg.inputs) { inputsMap = msg.inputs; buildMatrixButtons(); }
+          setConnectionBadge(msg.connected, msg.host);
+          updateTelemetry(msg.state);
+          document.getElementById("consoleBox").innerHTML = "";
+          (msg.console || []).forEach(appendLog);
+        } else if (msg.type === "connection") {
+          setConnectionBadge(msg.connected, msg.host);
+        } else if (msg.type === "line") {
+          if (msg.entry) appendLog(msg.entry);
+          updateTelemetry(msg.state);
+        }
+      };
+      ws.onclose = () => {
+        setConnectionBadge(false);
+        setTimeout(connectWebSocket, 3000);
+      };
+    }
+
+    async function sendCmd(command) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ command }));
+        return;
+      }
+      await fetch("./api/command", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ command })
+      });
+    }
+
+    function submitConsole(e) {
+      e.preventDefault();
+      const input = document.getElementById("cmdInput");
+      if (input.value.trim()) {
+        sendCmd(input.value.trim());
+        input.value = "";
+      }
+    }
+
+    async function inspectEdid() {
+      const fileInput = document.getElementById("edidFile");
+      const reportEl = document.getElementById("edidReport");
+      if (!fileInput.files.length) return;
+      const fd = new FormData();
+      fd.append("file", fileInput.files[0]);
+      const resp = await fetch("./api/edid/inspect", { method: "POST", body: fd });
+      const data = await resp.json();
+      reportEl.style.display = "block";
+      if (data.valid) {
+        const caps = (data.detected_capabilities || []).join(", ") || "Standard HDMI/CTA-861";
+        reportEl.style.color = "#a7f3d0";
+        reportEl.textContent = `VALID (${data.bytes}B) | Mfg: ${data.manufacturer} (${data.product_code}) | Capabilities: ${caps}`;
+      } else {
+        reportEl.style.color = "#fca5a5";
+        reportEl.textContent = `INVALID EDID: ${data.error}`;
+      }
+    }
+
+    async function uploadEdid() {
+      const fileInput = document.getElementById("edidFile");
+      const slot = document.getElementById("edidSlot").value;
+      const reportEl = document.getElementById("edidReport");
+      if (!fileInput.files.length) {
+        alert("Select a 128-byte or 256-byte .bin EDID file first.");
+        return;
+      }
+      const fd = new FormData();
+      fd.append("file", fileInput.files[0]);
+      const resp = await fetch(`./api/edid/upload/${slot}`, { method: "POST", body: fd });
+      const data = await resp.json();
+      reportEl.style.display = "block";
+      if (resp.ok) {
+        reportEl.style.color = "#22c55e";
+        reportEl.textContent = `Uploaded verified ${data.validation.bytes}-byte EDID to Custom Slot ${slot}.`;
+      } else {
+        reportEl.style.color = "#ef4444";
+        reportEl.textContent = `Upload blocked: ${data.detail}`;
+      }
+    }
+
+    async function triggerSnapshot() {
+      const resp = await fetch("./api/backup/snapshot", { method: "POST" });
+      const data = await resp.json();
+      if (resp.ok) alert(`Saved VRROOM snapshot (${data.registers_saved} registers) to /backup/vrroom_studio/${data.file}`);
+    }
+
+    buildMatrixButtons();
+    connectWebSocket();
+  </script>
+</body>
+</html>
