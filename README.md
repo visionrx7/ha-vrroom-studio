@@ -1,6 +1,6 @@
 # VRROOM Studio — Home Assistant Add-on (App) Repository
 
-[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fvisionrx7%2Fha-vrroom-studio)
+[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https://github.com/visionrx7/ha-vrroom-studio)
 
 A full-featured Home Assistant Add-on (App) for the **HDFury VRROOM (8K HDMI 2.1 Matrix)** delivering real-time sub-second telemetry, CTA-861 EDID validation & slot uploading, Dolby Vision / LLDV / HDR metadata control, MQTT Auto-Discovery entities, native Home Assistant Event Bus triggers, and a live Ingress Web UI & TCP console.
 
