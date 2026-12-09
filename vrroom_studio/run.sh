@@ -4,8 +4,12 @@ set -e
 
 export VRROOM_HOST="$(bashio::config 'vrroom_host')"
 export VRROOM_PORT="$(bashio::config 'vrroom_tcp_port')"
+export LG_TV_HOST="$(bashio::config 'lg_tv_host')"
+export LG_SSH_PORT="$(bashio::config 'lg_ssh_port')"
+export LG_SSH_PASSWORD="$(bashio::config 'lg_ssh_password')"
 export IP_INTERRUPT="$(bashio::config 'enable_ip_interrupt')"
 export ENABLE_MQTT="$(bashio::config 'enable_mqtt_discovery')"
+export AUTO_EARC_GUARD="$(bashio::config 'auto_earc_guard')"
 export POLL_INTERVAL="$(bashio::config 'poll_interval_sec')"
 export INPUT_0_NAME="$(bashio::config 'input_0_name')"
 export INPUT_1_NAME="$(bashio::config 'input_1_name')"
@@ -24,6 +28,15 @@ else
 fi
 
 mkdir -p /backup/vrroom_studio
+if [ -d /homeassistant ]; then
+    mkdir -p /homeassistant/www
+    cp -f /app/static/vrroom-family-card.js /homeassistant/www/vrroom-family-card.js
+    bashio::log.info 'Auto-installed /homeassistant/www/vrroom-family-card.js (/local/vrroom-family-card.js)!'
+elif [ -d /config ]; then
+    mkdir -p /config/www
+    cp -f /app/static/vrroom-family-card.js /config/www/vrroom-family-card.js
+    bashio::log.info 'Auto-installed /config/www/vrroom-family-card.js (/local/vrroom-family-card.js)!'
+fi
 
-bashio::log.info "Starting VRROOM Studio Ingress Server (target ${VRROOM_HOST}:${VRROOM_PORT})..."
+bashio::log.info "Starting VRROOM Studio v2.0.0 Ingress Server (VRROOM: ${VRROOM_HOST}, LG C4: ${LG_TV_HOST:-configure-in-ui})..."
 exec uvicorn main:app --host 0.0.0.0 --port 8099 --no-access-log

@@ -1,28 +1,40 @@
 configuration:
   vrroom_host:
     name: VRROOM IP Address / Hostname
-    description: Local IPv4 address or hostname of your HDFury VRROOM on your LAN.
+    description: Local IPv4 address of your HDFury VRROOM.
   vrroom_tcp_port:
-    name: Raw TCP Control Port
-    description: Persistent ASCII command & interrupt socket port on the VRROOM (default is 2222).
+    name: VRROOM Raw TCP Port
+    description: Persistent ASCII command & interrupt socket port (default 2222).
+  lg_tv_host:
+    name: Rooted LG C4 IP Address (Can Also Set in Web UI)
+    description: Local IPv4 address of your rooted LG C4 OLED.
+  lg_ssh_port:
+    name: Rooted LG C4 SSH Port
+    description: Homebrew Channel SSH server port on your LG C4 (default 22).
+  lg_ssh_password:
+    name: Rooted LG C4 SSH Password
+    description: Homebrew Channel root SSH password (default is alpine).
   enable_ip_interrupt:
-    name: Enable Instant IP Interrupts (Push Telemetry)
-    description: Sends 'set ipinterrupt on' upon connection so VRROOM pushes HDMI/HDR/VRR state changes immediately.
+    name: Enable Instant IP Interrupts
+    description: Sends 'set ipinterrupt on' upon connection.
   enable_mqtt_discovery:
-    name: Enable MQTT Auto-Discovery Entities
-    description: Automatically registers zero-latency VRROOM sensors, input selectors, and action buttons in Home Assistant via Mosquitto MQTT.
+    name: Enable MQTT Auto-Discovery
+    description: Exposes VRROOM & LG C4 eARC/SIMPLINK switches natively in Home Assistant.
+  auto_earc_guard:
+    name: Enable Auto LG C4 + VRROOM Guard
+    description: Automatically locks down VRROOM TX0 audio + LG C4 eARC/SIMPLINK when RX0–RX3 streams.
   poll_interval_sec:
     name: Background Telemetry Sync Interval (Seconds)
-    description: Fallback refresh cadence for full status registers alongside instant TCP push interrupts.
+    description: Fallback refresh cadence for status registers.
   input_0_name:
     name: Input 0 Friendly Label
-    description: Display label for RX0 in the Ingress Matrix UI and MQTT Select entities.
+    description: Display label for RX0.
   input_1_name:
     name: Input 1 Friendly Label
-    description: Display label for RX1 in the Ingress Matrix UI and MQTT Select entities.
+    description: Display label for RX1.
   input_2_name:
     name: Input 2 Friendly Label
-    description: Display label for RX2 in the Ingress Matrix UI and MQTT Select entities.
+    description: Display label for RX2.
   input_3_name:
     name: Input 3 Friendly Label
-    description: Display label for RX3 in the Ingress Matrix UI and MQTT Select entities.
+    description: Display label for RX3.

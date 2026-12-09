@@ -1,6 +1,6 @@
 name: "VRROOM Studio"
-description: "Real-time HDMI 2.1 analyzer, EDID manager, DV/LLDV controller, MQTT bridge, and TCP console for HDFury VRROOM"
-version: "1.0.0"
+description: "Animated HDMI 2.1 signal topology, Rooted LG C4 SSH controller, Nonlinear Color Training 3D LUT Studio, and EDID manager"
+version: "2.0.0"
 slug: "vrroom_studio"
 url: "https://github.com/visionrx7/ha-vrroom-studio"
 init: false
@@ -18,22 +18,31 @@ services:
 map:
   - backup:rw
   - share:rw
+  - homeassistant_config:rw
 options:
-  vrroom_host: "192.168.1.100"
+  vrroom_host: "192.168.1.65"
   vrroom_tcp_port: 2222
+  lg_tv_host: ""
+  lg_ssh_port: 22
+  lg_ssh_password: "alpine"
   enable_ip_interrupt: true
   enable_mqtt_discovery: true
-  poll_interval_sec: 15
-  input_0_name: "HDMI 0 (Apple TV 4K)"
-  input_1_name: "HDMI 1 (PS5 Pro)"
-  input_2_name: "HDMI 2 (Kaleidescape / UHD)"
-  input_3_name: "HDMI 3 (PC RTX)"
+  auto_earc_guard: false
+  poll_interval_sec: 60
+  input_0_name: "HDMI 0 (Shield)"
+  input_1_name: "HDMI 1 (PS4 Pro)"
+  input_2_name: "HDMI 2 (Batocera)"
+  input_3_name: "HDMI 3 (Retro Consoles)"
 schema:
   vrroom_host: str
   vrroom_tcp_port: port
+  lg_tv_host: "str?"
+  lg_ssh_port: port
+  lg_ssh_password: password
   enable_ip_interrupt: bool
   enable_mqtt_discovery: bool
-  poll_interval_sec: "int(5,300)"
+  auto_earc_guard: bool
+  poll_interval_sec: "int(15,300)"
   input_0_name: str
   input_1_name: str
   input_2_name: str
