@@ -1,9 +1,10 @@
 name: "VRROOM Studio"
 description: "Animated HDMI 2.1 signal topology, Rooted LG C4 SSH controller, Nonlinear Color Training 3D LUT Studio, and EDID manager"
-version: "2.0.0"
+version: "2.0.6"
 slug: "vrroom_studio"
 url: "https://github.com/visionrx7/ha-vrroom-studio"
 init: false
+host_network: true
 arch:
   - aarch64
   - amd64
@@ -25,6 +26,13 @@ options:
   lg_tv_host: ""
   lg_ssh_port: 22
   lg_ssh_password: "alpine"
+  hyperhdr:
+    name: "Pi 3B"
+    host: "192.168.1.145"
+    rpc_port: 8090
+    service_mode: "trixie_root"
+    ssh_port: 22
+    ssh_user: "root"
   enable_ip_interrupt: true
   enable_mqtt_discovery: true
   auto_earc_guard: false
@@ -39,6 +47,15 @@ schema:
   lg_tv_host: "str?"
   lg_ssh_port: port
   lg_ssh_password: password
+  hyperhdr:
+    name: str
+    host: str
+    rpc_port: port
+    service_mode: "list(trixie_root|trixie_user|root|user|custom)"
+    lut_path: "str?"
+    ssh_port: port
+    ssh_user: str
+    ssh_password: "password?"
   enable_ip_interrupt: bool
   enable_mqtt_discovery: bool
   auto_earc_guard: bool

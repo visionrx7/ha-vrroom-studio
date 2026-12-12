@@ -1,0 +1,3296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VRROOM Studio v2.0.6</title>
+  <style>
+    :root {
+      --bg: #080d1a;
+      --panel: #11192c;
+      --panel-alt: #18233c;
+      --panel-deep: #0b1222;
+      --border: #253556;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --av-magenta: #d946ef;
+      --vid-cyan: #06b6d4;
+      --aud-red: #ef4444;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 1.18rem; letter-spacing: 0.02em; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+    }
+    .pill.guard-active {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.14);
+      color: #bbf7d0;
+    }
+    .pill.lg-online {
+      border-color: #a855f7;
+      background: rgba(168, 85, 247, 0.18);
+      color: #f3e8ff;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--err); }
+    .dot.online { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .col-12 { grid-column: span 12; }
+    .col-7 { grid-column: span 7; }
+    .col-6 { grid-column: span 6; }
+    .col-5 { grid-column: span 5; }
+    @media (max-width: 1024px) {
+      .col-7, .col-6, .col-5 { grid-column: span 12; }
+    }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+
+    /* Rooted LG C4 Homebrew SSH Card */
+    .lg-card {
+      background: linear-gradient(135deg, #131c34 0%, #1a1433 100%);
+      border: 1px solid #6d28d9;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .lg-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .lg-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+    .lg-feedback {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 0.81rem;
+      background: #090f1d;
+      border-left: 4px solid var(--accent);
+      color: #e2e8f0;
+      word-break: break-word;
+    }
+    .lg-feedback.pending { border-left-color: var(--warn); color: #fde68a; background: rgba(245, 158, 11, 0.1); }
+    .lg-feedback.ok { border-left-color: var(--ok); color: #bbf7d0; background: rgba(34, 197, 94, 0.1); }
+    .lg-feedback.err { border-left-color: var(--err); color: #fecaca; background: rgba(239, 68, 68, 0.12); }
+
+    .lg-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 0.82rem;
+    }
+    .lg-checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.78rem; color: var(--muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+    .swatch { width: 24px; height: 9px; border-radius: 4px; display: inline-block; }
+    .swatch.av { background: var(--av-magenta); box-shadow: 0 0 8px rgba(217, 70, 239, 0.6); }
+    .swatch.vid { background: var(--vid-cyan); box-shadow: 0 0 8px rgba(6, 182, 212, 0.6); }
+    .swatch.aud { background: var(--aud-red); box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+
+    .infogram-wrap {
+      background: radial-gradient(circle at 50% 50%, #131f3a 0%, #090f1d 100%);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      overflow-x: auto;
+    }
+    svg.flow-svg { width: 100%; min-width: 820px; height: auto; display: block; user-select: none; }
+    .wire-bed { fill: none; stroke: #1e293b; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+    .wire-glow { fill: none; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity 0.3s ease, stroke 0.3s ease; }
+    .wire-glow.active { opacity: 0.85; }
+    .wire-glow.av { stroke: var(--av-magenta); filter: drop-shadow(0 0 6px rgba(217, 70, 239, 0.75)); }
+    .wire-glow.vid { stroke: var(--vid-cyan); filter: drop-shadow(0 0 6px rgba(6, 182, 212, 0.75)); }
+    .wire-glow.aud { stroke: var(--aud-red); filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.75)); }
+
+    .node-box { fill: #131d35; stroke: #2c3f66; stroke-width: 1.6; rx: 9; transition: all 0.25s ease; }
+    .input-node { cursor: pointer; }
+    .input-node:hover .node-box { stroke: var(--accent); fill: #192747; }
+    .node-box.active-av { stroke: var(--av-magenta); stroke-width: 2.2; fill: #231438; }
+    .node-box.active-vid { stroke: var(--vid-cyan); stroke-width: 2.2; fill: #0e293c; }
+    .node-box.active-aud { stroke: var(--aud-red); stroke-width: 2.2; fill: #2d1420; }
+    .node-title { fill: #f8fafc; font-size: 12px; font-weight: 700; }
+    .node-sub { fill: #94a3b8; font-size: 10.5px; font-family: var(--mono); }
+    .node-badge { font-size: 9.5px; font-weight: 700; font-family: var(--mono); }
+
+    .telemetry-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
+    .stat { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .stat-label { font-size: 0.73rem; color: var(--muted); text-transform: uppercase; }
+    .stat-val { margin-top: 3px; font-family: var(--mono); font-size: 0.85rem; word-break: break-word; }
+
+    .matrix-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 11px; }
+    .matrix-label { width: 100px; font-weight: 600; font-size: 0.85rem; color: #cbd5e1; }
+    button {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); color: #fff; }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    button.active-route {
+      background: rgba(217, 70, 239, 0.22);
+      border-color: var(--av-magenta);
+      color: #fdf4ff;
+      box-shadow: 0 0 10px rgba(217, 70, 239, 0.35);
+      font-weight: 700;
+    }
+    button.active-mode { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: #e0f2fe; font-weight: 700; }
+    button.primary { background: var(--accent); color: #082f49; border-color: var(--accent); font-weight: 700; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.danger { background: rgba(239, 68, 68, 0.16); color: #fecaca; border-color: #ef4444; font-weight: 700; }
+    button.danger:hover { background: #dc2626; color: #fff; }
+    button.danger.live-pulse { background: #dc2626; color: #fff; box-shadow: 0 0 12px rgba(239, 68, 68, 0.65); }
+    button.purple { background: #9333ea; color: #fff; border-color: #a855f7; font-weight: 700; }
+    button.purple:hover { background: #7e22ce; }
+    select, input[type="text"], input[type="password"], input[type="number"], input[type="file"], textarea {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 0.83rem;
+    }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .tab-btn { font-size: 0.8rem; padding: 6px 12px; border-radius: 999px; }
+    .tab-btn.active { background: var(--accent); color: #082f49; border-color: var(--accent); font-weight: 700; }
+    .helper-pane { display: none; }
+    .helper-pane.active { display: block; }
+    .preset-card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .preset-info { flex: 1; min-width: 240px; }
+    .preset-title { font-weight: 700; font-size: 0.9rem; color: #f8fafc; }
+    .preset-desc { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+    .preset-cmds { margin-top: 5px; font-family: var(--mono); font-size: 0.73rem; color: #7dd3fc; }
+
+    .diag-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .diag-kpi { background: var(--panel-deep); border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; }
+    .diag-kpi .num { font-size: 1.25rem; font-weight: 800; font-family: var(--mono); }
+    .diag-kpi .lbl { font-size: 0.73rem; color: var(--muted); text-transform: uppercase; }
+    .diag-feed { background: #060a14; border: 1px solid var(--border); border-radius: 8px; max-height: 320px; overflow-y: auto; padding: 10px; }
+    .diag-item { border-left: 4px solid var(--border); background: #0f172a; border-radius: 0 7px 7px 0; padding: 9px 12px; margin-bottom: 8px; font-size: 0.82rem; }
+    .diag-item.critical { border-left-color: var(--err); background: rgba(239, 68, 68, 0.08); }
+    .diag-item.warn { border-left-color: var(--warn); background: rgba(245, 158, 11, 0.08); }
+    .diag-item.ok { border-left-color: var(--ok); }
+    .diag-item.info { border-left-color: var(--accent); }
+    .diag-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+    .diag-badge { padding: 1px 7px; border-radius: 4px; font-weight: 700; text-transform: uppercase; font-size: 0.69rem; }
+    .badge-critical { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+    .badge-warn { background: rgba(245, 158, 11, 0.25); color: #fcd34d; }
+    .badge-ok { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+    .badge-info { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .diag-summary { font-weight: 700; margin-top: 4px; color: #f1f5f9; }
+    .diag-hint { margin-top: 4px; color: #cbd5e1; font-size: 0.79rem; }
+
+    .console-box { background: #050811; border: 1px solid var(--border); border-radius: 8px; height: 210px; overflow-y: auto; padding: 10px; font-family: var(--mono); font-size: 0.79rem; }
+    .log-line { margin-bottom: 4px; }
+    .log-tx { color: #38bdf8; }
+    .log-rx { color: #a7f3d0; }
+    .log-hex { color: #64748b; font-size: 0.72rem; margin-left: 8px; }
+    .cmd-bar { display: flex; gap: 8px; margin-top: 10px; }
+    .cmd-bar input { flex: 1; font-family: var(--mono); }
+    .edid-report { margin-top: 10px; padding: 10px; border-radius: 8px; background: var(--panel-alt); font-size: 0.8rem; font-family: var(--mono); display: none; }
+
+    /* Top-Level Workspace Navigation Tabs */
+    .nav-tabs {
+      display: inline-flex;
+      background: var(--panel-deep);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 15px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-tab:hover { color: #fff; }
+    .nav-tab.active {
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    /* Nonlinear Color Training Tab — Native VRROOM Studio Deep-Navy & Cyan Theme */
+    .tuner-conn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      background: var(--panel-deep);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .tuner-workspace {
+      display: grid;
+      grid-template-columns: 235px 285px 1fr;
+      gap: 16px;
+      margin-top: 14px;
+    }
+    @media (max-width: 1120px) {
+      .tuner-workspace { grid-template-columns: 1fr; }
+    }
+    .tuner-pane {
+      background: var(--panel-deep);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .tuner-subhead {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .hue-list {
+      max-height: 380px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 4px;
+    }
+    .hue-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.14s ease;
+    }
+    .hue-row:hover { border-color: var(--accent); background: var(--panel-alt); }
+    .hue-row.selected {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
+    }
+    .hue-swatch-box {
+      width: 26px;
+      height: 22px;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.35);
+      flex-shrink: 0;
+    }
+    .hue-name { font-size: 0.81rem; font-weight: 600; color: var(--text); }
+
+    /* Vertical Emitter Magnitude Faders (VRROOM Studio Styled) */
+    .fader-bank {
+      display: flex;
+      justify-content: space-around;
+      align-items: stretch;
+      gap: 6px;
+      height: 320px;
+      padding: 12px 8px 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .fader-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 38px;
+      transition: opacity 0.2s;
+    }
+    .fader-col.disabled { opacity: 0.25; pointer-events: none; }
+    .fader-pct {
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .fader-track-wrap {
+      position: relative;
+      flex: 1;
+      width: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .fader-bar-bg {
+      width: 8px;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+    .fader-bar-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      border-radius: 999px;
+    }
+    input.vert-range {
+      position: absolute;
+      width: 225px;
+      height: 26px;
+      transform: rotate(-90deg);
+      background: transparent;
+      cursor: ns-resize;
+      margin: 0;
+      opacity: 0;
+    }
+    .fader-thumb-vis {
+      position: absolute;
+      left: 1px;
+      right: 1px;
+      height: 11px;
+      background: #e2e8f0;
+      border: 1.5px solid var(--accent);
+      border-radius: 3px;
+      pointer-events: none;
+      box-shadow: 0 0 6px rgba(56, 189, 248, 0.45);
+    }
+    .fader-lbl {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Nonlinear Curve Graph + 5-Bar Perceptual Strip Target */
+    .ch-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .ch-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .ch-tab.active {
+      background: rgba(56, 189, 248, 0.2);
+      color: #e0f2fe;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .ch-pip { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    .curve-layout {
+      display: grid;
+      grid-template-columns: minmax(260px, 410px) 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .curve-layout { grid-template-columns: 1fr; }
+    }
+    canvas#tunerCurveCanvas {
+      width: 100%;
+      max-width: 410px;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      background: #060a14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: crosshair;
+      display: block;
+      touch-action: none;
+    }
+    .bars-preview-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .five-bars {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      height: 110px;
+      margin-top: 8px;
+      background: #050811;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .bar-cell {
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 6px;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: rgba(255,255,255,0.9);
+      text-shadow: 0 1px 3px #000;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+
+    .silent-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      cursor: pointer;
+      user-select: none;
+    }
+    .silent-pill.silent-active {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+    .hdr-mode-btn {
+      padding: 4px 10px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .hdr-mode-btn.hdr-on {
+      background: rgba(168, 85, 247, 0.25);
+      border-color: #c084fc;
+      color: #f3e8ff;
+    }
+    .hdr-mode-btn.hdr-off {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+    }
+    .pattern-studio-box {
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(9, 14, 26, 0.95));
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px;
+    }
+    .pattern-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pattern-thumb {
+      width: 96px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #000;
+      flex-shrink: 0;
+    }
+
+    .diode-cfg-box {
+      margin-top: 12px;
+      padding: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.79rem;
+    }
+
+
+    .oklch-table-box {
+      background: var(--panel-deep);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .table-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .table-tab {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .table-tab.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: #f8fafc;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+    }
+    .oklch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      align-items: center;
+    }
+    .ok-slider {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .ok-slider strong { color: var(--text); font-family: var(--mono); }
+    .swatch-oklch-box {
+      margin-top: 10px;
+      padding: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>VRROOM Studio <span style="font-size:0.75rem;color:var(--accent);font-weight:600;">v2.0.6</span></h1>
+      <div class="nav-tabs">
+        <button class="nav-tab active" onclick="switchMainView('matrix', this)">HDMI Matrix & Guard</button>
+        <button class="nav-tab" onclick="switchMainView('tuner', this)">Nonlinear Color Training</button>
+      </div>
+      <span class="pill"><span id="connDot" class="dot"></span><span id="connText">Connecting...</span></span>
+      <span class="pill guard-active" id="guardPill">Guard: Checking...</span>
+      <span class="pill" id="lgStatusPill">LG C4 SSH: Enter IP</span>
+    </div>
+    <div class="toolbar">
+      <button onclick="sendCmd('get status')">Sync Telemetry</button>
+      <button onclick="sendCmd('set hotplug')">Hotplug Reset</button>
+      <button onclick="softRebootVrroom(this)" title="Reboots VRROOM over TCP 2222 or HTTP CGI fallback">Soft-Reboot VRROOM</button>
+      <button onclick="window.open('./api/card/vrroom-family-card.js', '_blank')" title="Download Custom Lovelace Card for Home Assistant Dashboards">Get HA Family Card (.js)</button>
+      <button id="snapBtn" onclick="triggerSnapshot()">Save Snapshot</button>
+    </div>
+  </header>
+
+  <div id="view-matrix" class="view-panel active">
+  <main>
+    <!-- 0. ROOTED LG C4 HOMEBREW SSH + VRROOM TWO-ENDED CONTROLLER -->
+    <section class="lg-card col-12">
+      <div class="sec-head">
+        <div>
+          <h2 style="color:#d8b4fe;">LG C4 Family Mode & VRROOM Audio Routing (TX0 → C4 HDMI 1 | C4 HDMI 2 → Soundbar eARC)</h2>
+          <div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">
+            Uses Homebrew Channel SSH (<code>root</code> / <code>alpine</code>, same as PuTTY) + VRROOM <code>mutetx0audio on</code> & <code>earcforce hdmi</code> to stop LG HDMI 2 eARC cutouts from both ends.
+          </div>
+        </div>
+        <div class="toolbar">
+          <button id="btnLgTest" class="primary" onclick="lgAction('test', this)">Test SSH Connection</button>
+          <button id="btnLgRest" class="purple" onclick="applyPreset('family_hdmi1_soundbar', this)">Apply Family HDMI 1 + Soundbar Setup</button>
+          <button id="btnLgHdmi1" onclick="lgAction('hdmi1', this)">Switch C4 to HDMI 1</button>
+          <button id="btnLgLock" onclick="lgAction('restore', this)">Ensure C4 eARC + CEC ON</button>
+        </div>
+      </div>
+
+      <div class="lg-grid">
+        <div class="lg-field">
+          <span>LG C4 IP Address</span>
+          <input type="text" id="lgHost" placeholder="e.g. 192.168.1.70" />
+        </div>
+        <div class="lg-field">
+          <span>SSH Port</span>
+          <input type="number" id="lgPort" value="22" />
+        </div>
+        <div class="lg-field">
+          <span>Root SSH Password (Homebrew default: <code>alpine</code>)</span>
+          <input type="password" id="lgPassword" value="alpine" placeholder="alpine" />
+        </div>
+        <div class="lg-field">
+          <span>Save Configuration</span>
+          <button id="btnLgSave" onclick="saveLgConfig(this)">Save & Connect LG C4</button>
+        </div>
+      </div>
+
+      <!-- Inline Live Feedback Box (Never blocked by Home Assistant Ingress iframe!) -->
+      <div id="lgFeedbackBar" class="lg-feedback">
+        Ready — Enter your LG C4 IP address above and click "Test SSH Connection" (or "Disable C4 eARC + Mute TX0 Audio Now").
+      </div>
+
+      <div class="lg-checks">
+        <label title="Automatically locks VRROOM + LG C4 AND re-locks automatically whenever the LG C4 powers back ON from standby!"><input type="checkbox" id="chkGuardEn" onchange="pushGuardConfig()" /> <strong>Auto-Lock & Auto Re-Lock on C4 Power-On</strong></label>
+        <label title="Keeps VRROOM CEC ON (Audio System LA=1) so VRROOM's eARC OUT port wakes up Soundbar eARC ports while C4 SSH keeps TV SIMPLINK OFF!"><input type="checkbox" id="chkGuardSoundbarCec" checked onchange="pushGuardConfig()" /> <strong>Keep VRROOM CEC ON (Required for Soundbar eARC Port)</strong></label>
+        <label><input type="checkbox" id="chkLgDetachSpk" checked onchange="saveLgTogglesOnly()" /> C4 SoundOut → Optical Out (Silent / OSD-Free)</label>
+        <label><input type="checkbox" id="chkLgDisableEarc" checked onchange="saveLgTogglesOnly()" /> C4 <code>eArcSupport: off</code></label>
+        <label><input type="checkbox" id="chkLgDisableCec" checked onchange="saveLgTogglesOnly()" /> C4 <code>SIMPLINK: off</code></label>
+        <label><input type="checkbox" id="chkLgForceHdmi2" onchange="saveLgTogglesOnly()" /> Launch <code>HDMI 2</code> on RX Start</label>
+        <label title="Leave unchecked if Shield stays awake on its home screen"><input type="checkbox" id="chkGuardRestore" onchange="pushGuardConfig()" /> Auto-Restore C4 eARC on Idle</label>
+      </div>
+    </section>
+
+    <!-- 1. LIVE ANIMATED SIGNAL FLOW INFOGRAM -->
+    <section class="card col-12">
+      <div class="sec-head">
+        <h2>Live VRROOM Signal Topology & Flow Infogram (Click Any Input to Route TX0)</h2>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch av"></span>Combined Audio + Video (Magenta)</span>
+          <span class="legend-item"><span class="swatch vid"></span>Video Only — Audio Muted (Cyan)</span>
+          <span class="legend-item"><span class="swatch aud"></span>Dedicated Audio / eARC (Red)</span>
+        </div>
+      </div>
+
+      <div class="infogram-wrap">
+        <svg class="flow-svg" viewBox="0 0 1060 350" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <g id="flowChevron">
+              <polyline points="-5,-4 2,0 -5,4" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+          </defs>
+
+          <!-- External HDMI input beds: flush horizontal entry at (385, 145) and (385, 205) -->
+          <path id="bed-in0" class="wire-bed" d="M 215 55 C 295 55, 315 145, 385 145" />
+          <path id="bed-in1" class="wire-bed" d="M 215 132 C 295 132, 315 145, 385 145" />
+          <path id="bed-in2" class="wire-bed" d="M 215 209 C 295 209, 315 205, 385 205" />
+          <path id="bed-in3" class="wire-bed" d="M 215 286 C 295 286, 315 205, 385 205" />
+
+          <!-- Pre-split internal trunks (stay Combined A+V Magenta all the way to the split hubs at x=515) -->
+          <path id="bed-core-trunk0"  class="wire-bed" d="M 385 145 L 515 145" />
+          <path id="bed-core-trunk1"  class="wire-bed" d="M 385 205 L 515 205" />
+          <path id="bed-core-xbar-up" class="wire-bed" d="M 385 205 C 445 205, 455 145, 515 145" style="opacity:0.22;" />
+          <path id="bed-core-xbar-dn" class="wire-bed" d="M 385 145 C 445 145, 455 205, 515 205" style="opacity:0.22;" />
+
+          <!-- Post-split branches (transition to Cyan Video-Only or Red Audio-Only AFTER x=515 split hub) -->
+          <path id="bed-core-tx0"   class="wire-bed" d="M 515 145 C 565 145, 585 68, 675 68" />
+          <path id="bed-core-split" class="wire-bed" d="M 515 145 C 565 145, 585 150, 675 150" />
+          <path id="bed-core-mat1"  class="wire-bed" d="M 515 205 C 565 205, 585 150, 675 150" />
+          <path id="bed-core-earc"  class="wire-bed" d="M 515 145 C 560 145, 585 232, 675 232" />
+          <path id="bed-core-aud"   class="wire-bed" d="M 515 145 C 555 145, 585 305, 675 305" />
+
+          <path id="bed-tx0"  class="wire-bed" d="M 675 68 L 835 68" />
+          <path id="bed-tx1"  class="wire-bed" d="M 675 150 L 835 150" />
+          <path id="bed-earc" class="wire-bed" d="M 675 232 L 835 232" />
+          <path id="bed-aud"  class="wire-bed" d="M 675 305 L 835 305" />
+
+          <!-- Active glowing wires -->
+          <path id="glow-in0" class="wire-glow av" d="M 215 55 C 295 55, 315 145, 385 145" />
+          <path id="glow-in1" class="wire-glow av" d="M 215 132 C 295 132, 315 145, 385 145" />
+          <path id="glow-in2" class="wire-glow av" d="M 215 209 C 295 209, 315 205, 385 205" />
+          <path id="glow-in3" class="wire-glow av" d="M 215 286 C 295 286, 315 205, 385 205" />
+
+          <path id="glow-core-trunk0"  class="wire-glow av" d="M 385 145 L 515 145" />
+          <path id="glow-core-trunk1"  class="wire-glow av" d="M 385 205 L 515 205" />
+          <path id="glow-core-xbar-up" class="wire-glow av" d="M 385 205 C 445 205, 455 145, 515 145" />
+          <path id="glow-core-xbar-dn" class="wire-glow av" d="M 385 145 C 445 145, 455 205, 515 205" />
+
+          <path id="glow-core-tx0"   class="wire-glow av"  d="M 515 145 C 565 145, 585 68, 675 68" />
+          <path id="glow-core-split" class="wire-glow av"  d="M 515 145 C 565 145, 585 150, 675 150" />
+          <path id="glow-core-mat1"  class="wire-glow av"  d="M 515 205 C 565 205, 585 150, 675 150" />
+          <path id="glow-core-earc"  class="wire-glow aud" d="M 515 145 C 560 145, 585 232, 675 232" />
+          <path id="glow-core-aud"   class="wire-glow aud" d="M 515 145 C 555 145, 585 305, 675 305" />
+
+          <path id="glow-tx0"  class="wire-glow av"  d="M 675 68 L 835 68" />
+          <path id="glow-tx1"  class="wire-glow av"  d="M 675 150 L 835 150" />
+          <path id="glow-earc" class="wire-glow aud" d="M 675 232 L 835 232" />
+          <path id="glow-aud"  class="wire-glow aud" d="M 675 305 L 835 305" />
+
+          <g id="chevronLayer"></g>
+
+          <g class="input-node" onclick="sendCmd('set inseltx0 0')">
+            <rect id="box-in0" class="node-box" x="18" y="26" width="197" height="58" />
+            <text class="node-title" x="30" y="47" id="lbl-in0">HDMI 0</text>
+            <text class="node-sub" x="30" y="66" id="sub-in0">Standby / Ready</text>
+          </g>
+          <g class="input-node" onclick="sendCmd('set inseltx0 1')">
+            <rect id="box-in1" class="node-box" x="18" y="103" width="197" height="58" />
+            <text class="node-title" x="30" y="124" id="lbl-in1">HDMI 1</text>
+            <text class="node-sub" x="30" y="143" id="sub-in1">Standby / Ready</text>
+          </g>
+          <g class="input-node" onclick="sendCmd('set inseltx0 2')">
+            <rect id="box-in2" class="node-box" x="18" y="180" width="197" height="58" />
+            <text class="node-title" x="30" y="201" id="lbl-in2">HDMI 2</text>
+            <text class="node-sub" x="30" y="220" id="sub-in2">Standby / Ready</text>
+          </g>
+          <g class="input-node" onclick="sendCmd('set inseltx0 3')">
+            <rect id="box-in3" class="node-box" x="18" y="257" width="197" height="58" />
+            <text class="node-title" x="30" y="278" id="lbl-in3">HDMI 3</text>
+            <text class="node-sub" x="30" y="297" id="sub-in3">Standby / Ready</text>
+          </g>
+
+          <rect x="385" y="40" width="290" height="275" rx="14" fill="rgba(15, 23, 42, 0.72)" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="5,3" />
+          <text x="530" y="63" text-anchor="middle" fill="#38bdf8" font-size="12.5" font-weight="800" letter-spacing="1.2">HDFURY VRROOM 40Gbps</text>
+          <text x="530" y="81" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="monospace" id="svg-opmode">Mode: Splitter / FRL5</text>
+
+          <!-- Left-wall HDMI port bulkhead couplers & internal A/V split hubs -->
+          <circle id="portPin0" cx="385" cy="145" r="4.5" fill="#38bdf8" stroke="#0b1222" stroke-width="1.5" />
+          <circle id="portPin1" cx="385" cy="205" r="4.5" fill="#334155" stroke="#0b1222" stroke-width="1.5" />
+          <circle id="splitHub0" cx="515" cy="145" r="7.5" fill="#d946ef" stroke="#ffffff" stroke-width="1.8" />
+          <circle id="splitHub1" cx="515" cy="205" r="6.5" fill="#334155" stroke="#0f172a" stroke-width="1.5" />
+
+          <rect x="405" y="268" width="250" height="34" rx="6" fill="#0b1222" stroke="#253556" />
+          <text x="530" y="289" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-family="monospace" id="svg-hdr-pill">EDID: Custom | HDR: Passthrough</text>
+
+          <g>
+            <rect id="box-tx0" class="node-box" x="835" y="36" width="208" height="64" />
+            <text class="node-title" x="847" y="56">TX0 MAIN SINK (LG C4 HDMI 1)</text>
+            <text class="node-sub" x="847" y="74" id="sub-tx0">—</text>
+            <text class="node-badge" x="847" y="90" fill="#d946ef" id="tag-tx0">A+V STREAM</text>
+          </g>
+          <g>
+            <rect id="box-tx1" class="node-box" x="835" y="118" width="208" height="64" />
+            <text class="node-title" x="847" y="138">TX1 CAPTURE (HYPERHDR)</text>
+            <text class="node-sub" x="847" y="156" id="sub-tx1">—</text>
+            <text class="node-badge" x="847" y="172" fill="#06b6d4" id="tag-tx1">STANDBY</text>
+          </g>
+          <g>
+            <rect id="box-earc" class="node-box" x="835" y="200" width="208" height="60" />
+            <text class="node-title" x="847" y="220">VRROOM eARC OUT (UNUSED)</text>
+            <text class="node-sub" x="847" y="238" id="sub-earc">—</text>
+            <text class="node-badge" x="847" y="252" fill="#ef4444" id="tag-earc">NEEDS VRROOM CEC ON</text>
+          </g>
+          <g>
+            <rect id="box-aud" class="node-box" x="835" y="273" width="208" height="60" />
+            <text class="node-title" x="847" y="293">HDMI AUDIO OUT (SOUNDBAR HDMI 1)</text>
+            <text class="node-sub" x="847" y="311" id="sub-aud">—</text>
+            <text class="node-badge" x="847" y="325" fill="#ef4444" id="tag-aud">DEDICATED HBR AUDIO</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="telemetry-grid">
+        <div class="stat"><div class="stat-label">RX0 Active Video</div><div class="stat-val" id="st-rx0">—</div></div>
+        <div class="stat"><div class="stat-label">RX0 Input Audio (AUD0)</div><div class="stat-val" id="st-aud0">—</div></div>
+        <div class="stat"><div class="stat-label">TX0 Output (LG C4)</div><div class="stat-val" id="st-tx0">—</div></div>
+        <div class="stat"><div class="stat-label">TX1 Output (USB Capture)</div><div class="stat-val" id="st-tx1">—</div></div>
+        <div class="stat"><div class="stat-label">Audio Out Bus (AUDOUT)</div><div class="stat-val" id="st-audout">—</div></div>
+        <div class="stat"><div class="stat-label">LG C4 eARC / SIMPLINK</div><div class="stat-val" id="st-lgstate">—</div></div>
+      </div>
+    </section>
+
+    <!-- 2. MATRIX ROUTING, AUDIO MUTE & EDID -->
+    <section class="card col-5">
+      <div class="sec-head"><h2>HDMI 2.1 Matrix & TX Audio Mute</h2></div>
+      <div class="matrix-row" id="row-tx0"><span class="matrix-label">TX0 Video:</span></div>
+      <div class="matrix-row" id="row-tx1"><span class="matrix-label">TX1 Video:</span></div>
+      <hr style="border:0;border-top:1px solid var(--border);margin:12px 0;">
+      <div class="matrix-row">
+        <span class="matrix-label">Op Mode:</span>
+        <button id="op-0" onclick="sendCmd('set opmode 0')">0: FRL5 Split</button>
+        <button id="op-1" onclick="sendCmd('set opmode 1')">1: Matrix</button>
+        <button id="op-2" onclick="sendCmd('set opmode 2')">2: VRR Split</button>
+        <button id="op-3" onclick="sendCmd('set opmode 3')">3: Matrix Scale</button>
+        <button id="op-4" onclick="sendCmd('set opmode 4')">4: RX0 FRL5+Mat</button>
+      </div>
+      <div class="matrix-row">
+        <span class="matrix-label">Audio Source:</span>
+        <button id="audsrc-hdmi" onclick="sendCmd('set earcforce hdmi');setTimeout(()=>sendCmd('get earcforce'),120)">HDMI Inputs (RX0–RX3)</button>
+        <button id="audsrc-auto" onclick="sendCmd('set earcforce auto');setTimeout(()=>sendCmd('get earcforce'),120)">TV eARC Return (Auto)</button>
+      </div>
+      <div class="matrix-row">
+        <span class="matrix-label">TX Audio:</span>
+        <button id="btn-mutetx0" onclick="toggleMute('0')">TX0 Audio: Unmuted</button>
+        <button id="btn-mutetx1" onclick="toggleMute('1')">TX1 Audio: Unmuted</button>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--border);margin:12px 0;">
+      <div class="sec-head"><h2>CTA-861 Custom EDID Uploader</h2></div>
+      <div class="matrix-row">
+        <input type="file" id="edidFile" accept=".bin,.edid" onchange="inspectEdid()" style="max-width:210px;" />
+        <select id="edidSlot">
+          <option value="1">Slot 1</option><option value="2">Slot 2</option>
+          <option value="3">Slot 3</option><option value="4">Slot 4</option>
+          <option value="5">Slot 5</option><option value="6">Slot 6</option>
+          <option value="7">Slot 7</option><option value="8">Slot 8</option>
+          <option value="9">Slot 9</option><option value="10">Slot 10</option>
+        </select>
+        <button class="primary" onclick="uploadEdid()">Upload</button>
+      </div>
+      <div id="edidReport" class="edid-report"></div>
+    </section>
+
+    <!-- 3. INTERACTIVE SETUP HELPERS -->
+    <section class="card col-7">
+      <div class="sec-head">
+        <h2>Guided Configuration Helpers</h2>
+        <span id="helperFeedback" style="font-size:0.78rem;color:#86efac;font-family:var(--mono);"></span>
+      </div>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchHelperTab('earc', this)">Family HDMI 1 + Soundbar</button>
+        <button class="tab-btn" onclick="switchHelperTab('vrr', this)">4K120 & VRR</button>
+        <button class="tab-btn" onclick="switchHelperTab('dv', this)">Dolby Vision / LLDV</button>
+        <button class="tab-btn" onclick="switchHelperTab('hyperhdr', this)">HyperHDR / Ambilight</button>
+      </div>
+
+      <div id="pane-earc" class="helper-pane active">
+        <div class="preset-card">
+          <div class="preset-info">
+            <div class="preset-title">Setup A (Your Wiring): VRROOM HDMI Audio → Soundbar HDMI 1 | TX0 → C4 HDMI 1</div>
+            <div class="preset-desc">Turns OFF Auto-Guard (keeps LG C4 eARC + SIMPLINK ON 24/7 for C4 HDMI 2 → Soundbar!), locks VRROOM Audio Out to RX0–RX3 for Soundbar HDMI 1, and mutes TX0/TX1 video-only feeds.</div>
+            <div class="preset-cmds">Guard: OFF • C4 eARC+SIMPLINK: ON • VRROOM: earcforce=hdmi, mutetx0audio=on, mutetx1audio=on</div>
+          </div>
+          <button class="primary" onclick="applyPreset('family_hdmi1_soundbar', this)">Apply Setup A</button>
+        </div>
+        <div class="preset-card">
+          <div class="preset-info">
+            <div class="preset-title">Setup B (Zero Soundbar Input Switching for Kids): Audio via C4 HDMI 1 → C4 eARC → Soundbar</div>
+            <div class="preset-desc">Unmutes TX0 audio so Shield/PS4/Batocera audio rides into C4 HDMI 1 and passes out C4 HDMI 2 (eARC) to the Soundbar — your kids never even have to switch the Soundbar between eARC and HDMI 1!</div>
+            <div class="preset-cmds">Guard: OFF • C4 Passthrough eARC: ON • VRROOM: mutetx0audio=off, mutetx1audio=on</div>
+          </div>
+          <button onclick="applyPreset('family_tv_passthrough_audio', this)">Apply Setup B</button>
+        </div>
+      </div>
+
+      <div id="pane-vrr" class="helper-pane">
+        <div class="preset-card">
+          <div class="preset-info">
+            <div class="preset-title">4K120 VRR + ALLM Full 40Gbps (FRL5) Gaming</div>
+            <div class="preset-desc">Enables OpMode 2 (VRR Splitter) with Automix FRL5, VRR, and ALLM EDID flags.</div>
+            <div class="preset-cmds">set opmode 2 • set edidmode automix • set edidfrlmode 5 • set edidvrrflag on</div>
+          </div>
+          <button class="primary" onclick="applyPreset('vrr_4k120_gaming', this)">Enable 4K120 VRR</button>
+        </div>
+        <div class="preset-card">
+          <div class="preset-info">
+            <div class="preset-title">Fix Intermittent 4K120 Blackouts (FRL4 32Gbps Cap)</div>
+            <div class="preset-desc">Caps FRL link rate to FRL4 (32Gbps) to cure blackouts on cables over 2 meters.</div>
+            <div class="preset-cmds">set edidfrlflag on • set edidfrlmode 4 • set edidvrrflag on • set hotplug</div>
+          </div>
+          <button onclick="applyPreset('frl4_cable_saver', this)">Apply FRL4 Cap</button>
+        </div>
+      </div>
+
+      <div id="pane-dv" class="helper-pane">
+        <div class="preset-card">
+          <div class="preset-info">
+            <div class="preset-title">Fix Shield Dolby Vision Audio Cutouts (Force True 10-bit HDR10 EDID)</div>
+            <div class="preset-desc">Exits Custom/Copy EDID mode and sets Automix with <code>DV Flag OFF</code> + <code>HDR10 ON</code> so Shield stops sending 594MHz 12-bit DV when DV is off on VRROOM! (Also turn OFF 'Dolby audio processing' in Shield Sound Settings.)</div>
+            <div class="preset-cmds">set edidmode automix • set ediddvflag off • set edidhdrflag on • set archbr on • set hotplug</div>
+          </div>
+          <button class="primary" onclick="applyPreset('shield_hdr10_stop_dv_cutouts', this)">Force Clean HDR10</button>
+        </div>
+        <div class="preset-card">
+          <div class="preset-info">
+            <div class="preset-title">Enable Clean Player-Led Dolby Vision (LLDV) + HBR Audio</div>
+            <div class="preset-desc">If you want Dolby Vision ON on the Shield: enables Automix LLDV + HDR10 flags and ARC HBR so VRROOM & Shield agree on LLDV.</div>
+            <div class="preset-cmds">set edidmode automix • set ediddvflag on • set edidhdrflag on • set hdrcustom on • set hotplug</div>
+          </div>
+          <button onclick="applyPreset('dolby_vision_lldv', this)">Enable Clean LLDV</button>
+        </div>
+      </div>
+
+      <div id="pane-hyperhdr" class="helper-pane">
+        <div class="preset-card">
+          <div class="preset-info">
+            <div class="preset-title">HyperHDR Dual-Output (TX0 LG C4 + TX1 1080p Downscaler)</div>
+            <div class="preset-desc">Downscales TX1 to 1080p with HDCP 1.4, mutes TX1 audio (Cyan wire), and pins TX1 +5V.</div>
+            <div class="preset-cmds">set opmode 3 • set scalemode auto • set hdcp 14 • set mutetx1audio on • set tx1plus5 on</div>
+          </div>
+          <button class="primary" onclick="applyPreset('hyperhdr_1080p_tx1', this)">Setup 1080p TX1</button>
+        </div>
+        <div class="preset-card">
+          <div class="preset-info">
+            <div class="preset-title">HyperHDR 4K60 Split Mode (Mute TX1 Audio + Force TX1 +5V)</div>
+            <div class="preset-desc">Splits 4K60 to LG C4 (TX0) and your 4K60 USB capture card (TX1) while muting TX1 audio & pinning TX1 +5V.</div>
+            <div class="preset-cmds">set opmode 0 • set mutetx1audio on • set tx1plus5 on</div>
+          </div>
+          <button onclick="applyPreset('hyperhdr_4k_clone', this)">Setup 4K Split</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. DIAGNOSTIC LOG -->
+    <section class="card col-12">
+      <div class="sec-head">
+        <h2>Signal Dropout, LG C4 SSH & Uncommanded Switch Diagnostic Log</h2>
+        <div class="toolbar">
+          <select id="diagFilter" onchange="renderDiagnostics()">
+            <option value="all">All Events</option>
+            <option value="dropout">Signal Dropouts</option>
+            <option value="uncommanded_switch">Uncalled-For Switches</option>
+            <option value="config">LG C4 SSH & Guard Actions</option>
+          </select>
+          <button onclick="window.open('./api/diagnostics/export', '_blank')">Export JSON Report</button>
+          <button onclick="clearDiagnostics()">Clear Log</button>
+        </div>
+      </div>
+
+      <div class="diag-stats">
+        <div class="diag-kpi"><div class="num" id="kpi-drops" style="color:var(--warn)">0</div><div class="lbl">Dropouts</div></div>
+        <div class="diag-kpi"><div class="num" id="kpi-hijacks" style="color:var(--err)">0</div><div class="lbl">Uncalled-For Switches</div></div>
+        <div class="diag-kpi"><div class="num" id="kpi-reneg" style="color:var(--accent)">0</div><div class="lbl">Stream Locks</div></div>
+        <div class="diag-kpi"><div class="num" id="kpi-total" style="color:var(--ok)">0</div><div class="lbl">Total Events</div></div>
+      </div>
+
+      <div id="diagFeed" class="diag-feed"></div>
+    </section>
+
+    <!-- 5. RAW LIVE TCP 2222 CONSOLE -->
+    <section class="card col-12">
+      <div class="sec-head">
+        <h2>Live TCP 2222 / RS232 Wire Console</h2>
+        <label style="font-size:0.8rem;color:var(--muted);">
+          <input type="checkbox" id="showHex" /> Show Hex Bytes
+        </label>
+      </div>
+      <div id="consoleBox" class="console-box"></div>
+      <form class="cmd-bar" onsubmit="submitConsole(event)">
+        <input type="text" id="cmdInput" placeholder="Enter VRROOM ASCII command (e.g., set earcforce hdmi, set mutetx0audio on, get status)..." />
+        <button type="submit" class="primary">Send LF</button>
+      </form>
+    </section>
+  </main>
+  </div>
+
+  <!-- VIEW 2: NONLINEAR COLOR TRAINING WORKSPACE (SEPARATE TAB, NATIVE VRROOM STUDIO THEME) -->
+  <div id="view-tuner" class="view-panel">
+    <main>
+      <section class="card col-12">
+        <div class="sec-head">
+          <div>
+            <h2>Nonlinear Color Training &amp; 3D LUT Studio (HyperHDR @ <span id="tnHeaderDeviceName">Pi 3B</span>)</h2>
+            <div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">
+              Stage 1: Calibrate each emitter's 5-bar perceptual dimming curve (100% → 75% → 50% → 25% → 0% black floor). Stage 2: Balance White &amp; every 30° Hue. Stage 3: Compile &amp; push <code>lut_lin_tables.3d</code> to <code id="tnHeaderHostCode">192.168.1.145</code>.
+            </div>
+          </div>
+          <div class="toolbar">
+            <button class="primary" onclick="tunerTestRpc(this)">Connect HyperHDR (<span id="tnBtnRpcPort">8090</span>)</button>
+            <button onclick="tunerTestSsh(this)" title="Verifies SSH login, sudo access, and exact LUT byte size on your HyperHDR host">Test SSH</button>
+            <button onclick="tunerResetGrabber(this)" title="Toggles V4L2 USB Grabber OFF -> ON to clear green/purple YUYV byte-slip!">Reset USB Grabber</button>
+            <button onclick="openCastSwatchWindow()">Pop Out Swatch Tab (Chrome Cast)</button>
+            <label class="silent-pill" id="lblAutoPushPill" title="Uncheck this to edit 30° hues, faders, curves & OKLCH sliders silently while watching your own HDMI custom image or HDR movie!"><input type="checkbox" id="chkAutoPushSwatch" checked onchange="onAutoPushToggle()" /> Auto-Push Swatch to LEDs</label>
+            <button id="btnStopTestTop" class="danger" onclick="tunerClearOverride(this)">■ Stop Test Frames (Live HDMI)</button>
+            <button class="purple" onclick="tunerCompileAndDeploy(this)">Compile &amp; Push 3-Table LUT to <span id="tnBtnDeployName">Pi 3B</span></button>
+            <button onclick="window.open('./api/tuner/download_lut', '_blank')">Download .3d File</button>
+            <button onclick="window.open('./api/tuner/export_profile', '_blank')" title="Save all 5-bar curves, 30° swatches & OKLCH trims to a tiny JSON file on your PC">Export Profile (.json)</button>
+            <button onclick="document.getElementById('fileImportProfileJson').click()" title="Restore a saved calibration profile JSON">Import Profile (.json)</button>
+            <input type="file" id="fileImportProfileJson" accept=".json,application/json" style="display:none;" onchange="tunerImportProfileJson(this)" />
+          </div>
+        </div>
+
+        <div class="tuner-conn-grid">
+          <div class="lg-field">
+            <span>HyperHDR Device Name (Syncs w/ Config)</span>
+            <input type="text" id="tnName" value="Pi 3B" placeholder="e.g. Pi 3B" oninput="syncTunerHeaderLabels()" onchange="tunerSaveQuiet()" />
+          </div>
+          <div class="lg-field">
+            <span>HyperHDR Host / IP</span>
+            <input type="text" id="tnHost" value="192.168.1.145" oninput="syncTunerHeaderLabels()" onchange="tunerSaveQuiet()" />
+          </div>
+          <div class="lg-field">
+            <span>HyperHDR JSON-RPC Port</span>
+            <input type="number" id="tnRpcPort" value="8090" oninput="syncTunerHeaderLabels()" onchange="tunerSaveQuiet()" />
+          </div>
+          <div class="lg-field">
+            <span>HyperHDR Service &amp; LUT Location</span>
+            <select id="tnServiceMode" onchange="onServiceModeChange()">
+              <option value="trixie_root">Trixie v22 Root (/root/.config/HyperHDR)</option>
+              <option value="trixie_user">Trixie v22 User (/home/user/.config/HyperHDR)</option>
+              <option value="root">Legacy Root GPIO (/root/.hyperhdr)</option>
+              <option value="user">Legacy User (/home/user/.hyperhdr)</option>
+              <option value="custom">Custom LUT Path</option>
+            </select>
+          </div>
+          <div class="lg-field" id="tnCustomPathWrap" style="display:none;">
+            <span>Custom Remote LUT Path</span>
+            <input type="text" id="tnLutPath" value="/root/.config/HyperHDR/lut_lin_tables.3d" onchange="onServiceModeChange()" />
+          </div>
+          <div class="lg-field">
+            <span>SSH Login User (<code>root</code> or <code>pi</code> w/ sudo)</span>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="tnSshUser" value="root" style="flex:2;" onchange="onServiceModeChange()" />
+              <input type="number" id="tnSshPort" value="22" style="flex:1;min-width:62px;" title="SSH Port (default 22)" onchange="tunerSaveQuiet()" />
+            </div>
+          </div>
+          <div class="lg-field">
+            <span>SSH Password <strong id="tnPassSavedBadge" style="color:#86efac;font-size:0.68rem;margin-left:4px;"></strong></span>
+            <input type="password" id="tnSshPass" placeholder="SSH password (or set in HA Config)" onchange="tunerSaveQuiet()" />
+          </div>
+          <div class="lg-field">
+            <span>HDR Boost (<span id="tnBoostVal">1.00</span>x — use 1.00x w/ PC LUT)</span>
+            <input type="range" id="tnHdrBoost" min="0.70" max="2.20" step="0.05" value="1.00" oninput="document.getElementById('tnBoostVal').textContent=parseFloat(this.value).toFixed(2)" onchange="tunerSaveQuiet()" />
+          </div>
+          <div class="lg-field">
+            <span style="display:flex;justify-content:space-between;align-items:center;">
+              <span>Base Grabber LUT <strong id="tnBaseLutBadge" style="color:#86efac;font-size:0.68rem;margin-left:4px;"></strong></span>
+              <label style="font-size:0.68rem;cursor:pointer;" title="Check this after dropping a freshly calibrated PC lut_lin_tables.3d onto the Pi!"><input type="checkbox" id="chkForceRefreshLut" /> Overwrite Backup</label>
+            </span>
+            <div style="display:flex;gap:6px;">
+              <button style="flex:1;" onclick="tunerPullBaseLut(this)">Pull from Pi</button>
+              <button style="flex:1;" onclick="document.getElementById('fileUploadBaseLut').click()" title="Upload your 144 MB PC-calibrated lut_lin_tables.3d directly in 4 MB Ingress-safe chunks">Upload PC .3d</button>
+              <input type="file" id="fileUploadBaseLut" accept=".3d" style="display:none;" onchange="tunerUploadBaseLut(this)" />
+            </div>
+          </div>
+        </div>
+
+        <!-- PER-TABLE OKLCH COLOR CORRECTION (TABLE 2 YUV SDR | TABLE 1 YUV HDR | TABLE 0 MJPEG HDR & PICCAP) -->
+        <div class="oklch-table-box">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+            <div>
+              <strong style="color:var(--accent);font-size:0.82rem;text-transform:uppercase;letter-spacing:0.04em;">Per-Table Perceptual OKLCH Trim (Independent Correction for All 3 HyperHDR LUT Blocks)</strong>
+              <span id="tnResolvedTargetBadge" style="margin-left:8px;font-family:var(--mono);font-size:0.73rem;color:#86efac;">Target: /root/.config/HyperHDR/lut_lin_tables.3d (hyperhdr@root)</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <button id="btnHyperHdrToneMap" class="hdr-mode-btn hdr-off" onclick="toggleHyperHdrMode(this)" title="Toggles HyperHDR HDRTONEMAPPING component ON (reads LUT Table 1/0) vs OFF (reads SDR LUT Table 2)">
+                HyperHDR LUT Active: SDR (Table 2)
+              </button>
+              <label style="font-size:0.73rem;cursor:pointer;" title="Automatically toggles HyperHDR HDRTONEMAPPING ON when VRROOM detects HDR10/HLG/Dolby Vision on HDMI, and OFF on SDR!">
+                <input type="checkbox" id="chkAutoSyncHdr" onchange="tunerSaveQuiet()" /> Auto-Sync HDR w/ VRROOM
+              </label>
+              <label style="font-size:0.73rem;cursor:pointer;" title="Applies the active table's OKLCH trim to manual swatch/pattern simulations">
+                <input type="checkbox" id="chkPreviewTableTrim" checked onchange="if(testOutputMode==='swatch')tunerPreviewCurrentHue();else if(testOutputMode==='pattern')tunerPreviewPatternOnLeds();updateMixerReadout();" /> Preview Trim
+              </label>
+              <button style="padding:3px 9px;font-size:0.72rem;" onclick="resetCurrentTableOklch()">Reset This Table</button>
+            </div>
+          </div>
+
+          <div class="table-tabs" id="oklchTableTabs">
+            <button class="table-tab active" data-tbl="block_2_yuv_sdr" onclick="selectLutTable('block_2_yuv_sdr')">Table 2: YUV SDR (YUYV / NV12)</button>
+            <button class="table-tab" data-tbl="block_1_yuv_hdr" onclick="selectLutTable('block_1_yuv_hdr')">Table 1: YUV HDR (YUYV / NV12)</button>
+            <button class="table-tab" data-tbl="block_0_rgb_hdr" onclick="selectLutTable('block_0_rgb_hdr')">Table 0: MJPEG / RGB HDR & PicCap</button>
+          </div>
+
+          <div class="oklch-grid">
+            <label class="ok-slider">
+              <span>OKLCH Lightness L (<strong id="lblTblL">1.00x</strong>)</span>
+              <input type="range" id="rngTblL" min="0.50" max="1.60" step="0.01" value="1.00" oninput="onTableOklchInput()" onchange="tunerSaveQuiet()" />
+            </label>
+            <label class="ok-slider">
+              <span>OKLCH Chroma C (<strong id="lblTblC">1.00x</strong>)</span>
+              <input type="range" id="rngTblC" min="0.00" max="2.00" step="0.02" value="1.00" oninput="onTableOklchInput()" onchange="tunerSaveQuiet()" />
+            </label>
+            <label class="ok-slider">
+              <span>OKLCH Hue Offset H (<strong id="lblTblH">0.0°</strong>)</span>
+              <input type="range" id="rngTblH" min="-45" max="45" step="0.5" value="0" oninput="onTableOklchInput()" onchange="tunerSaveQuiet()" />
+            </label>
+            <label class="ok-slider">
+              <span>Midtone Contrast / Lift (<strong id="lblTblG">1.00x</strong>)</span>
+              <input type="range" id="rngTblG" min="0.65" max="1.50" step="0.01" value="1.00" oninput="onTableOklchInput()" onchange="tunerSaveQuiet()" />
+            </label>
+          </div>
+        </div>
+
+        <!-- CUSTOM SDR & TRUE HDR10 TEST PATTERN STUDIO -->
+        <div class="pattern-studio-box">
+          <div class="pattern-row" style="margin-bottom:8px;">
+            <div>
+              <strong style="color:var(--accent);font-size:0.81rem;text-transform:uppercase;letter-spacing:0.04em;">Custom SDR &amp; True HDR10 Test Pattern Studio</strong>
+              <span id="lblSilentStatusHint" style="margin-left:8px;font-size:0.73rem;color:var(--muted);">Upload custom gradients or encode 10-bit BT.2020 PQ HDR10 loops for Shield (VLC/Kodi/Cast File) &amp; PC HDMI.</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <button style="padding:4px 10px;font-size:0.73rem;" onclick="enableSilentLiveHdmiMode()" title="Unchecks Auto-Push Swatch & clears any HyperHDR override so you can calibrate live against your HDMI image">Use Live HDMI Only (Silent Edit)</button>
+              <button style="padding:4px 9px;font-size:0.72rem;" onclick="setVrroomHdrCustom(true)" title="Forces VRROOM Custom HDR10 InfoFrame ON (set hdrcustom on)">Force VRROOM HDR10 ON</button>
+              <button style="padding:4px 9px;font-size:0.72rem;" onclick="setVrroomHdrCustom(false)" title="Restores normal VRROOM HDR passthrough (set hdrcustom off)">VRROOM HDR Auto</button>
+            </div>
+          </div>
+
+          <div class="pattern-row">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:270px;">
+              <img id="imgPatternThumb" class="pattern-thumb" src="./api/tuner/patterns/file/builtin_spectrum_gradient.png" alt="Pattern preview" />
+              <div style="flex:1;min-width:180px;">
+                <select id="selTestPattern" style="width:100%;padding:6px 8px;font-size:0.79rem;margin-bottom:5px;" onchange="onSelectTestPattern()"></select>
+                <div id="lblPatternShareInfo" style="font-family:var(--mono);font-size:0.69rem;color:#94a3b8;word-break:break-all;">
+                  SMB Share: \\homeassistant\share\vrroom_test_patterns
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <button style="padding:5px 10px;font-size:0.74rem;" onclick="document.getElementById('fileUploadCustomPattern').click()">+ Upload Pattern</button>
+              <input type="file" id="fileUploadCustomPattern" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.mp4,.webm,.mkv" style="display:none;" onchange="tunerUploadCustomPattern(this)" />
+              <button style="padding:5px 10px;font-size:0.74rem;" onclick="openPatternViewer('sdr')" title="Opens fullscreen pattern viewer (use on PC HDMI -> VRROOM)">Open SDR Tab</button>
+              <label style="font-size:0.71rem;color:var(--muted);display:inline-flex;align-items:center;gap:4px;" title="ITU-R BT.2408 SDR-in-HDR reference diffuse white = 203 nits">
+                Nits <input type="number" id="inpHdrNits" min="80" max="600" step="10" value="203" style="width:56px;padding:4px 5px;font-size:0.74rem;" />
+              </label>
+              <button class="purple" style="padding:5px 10px;font-size:0.74rem;" onclick="buildAndOpenHdr10Pattern(this)" title="Encodes a real 10-bit HEVC Main10 BT.2020 ST.2084 PQ HDR10 MP4 for NVIDIA Shield (VLC/Kodi/Cast File) & PC HDMI">Build True HDR10 (.mp4)</button>
+              <button id="btnDownloadHdr10Mp4" style="padding:5px 10px;font-size:0.74rem;display:none;" onclick="downloadCurrentHdr10Mp4()" title="Download 10-bit HDR10 MP4 (Cast file in Chrome or play on Shield/PC)">Download HDR10 .mp4</button>
+              <button id="btnCopyHdr10Url" style="padding:5px 10px;font-size:0.74rem;display:none;" onclick="copyCurrentHdr10LanUrl()" title="Copy direct LAN stream URL for VLC / Kodi Network Stream on NVIDIA Shield">Copy Shield Stream URL</button>
+              <button class="primary" style="padding:5px 10px;font-size:0.74rem;" onclick="tunerPreviewPatternOnLeds(this)" title="Simulates this pattern through your live curves & active Table OKLCH cube directly on HyperHDR's LEDs!">Simulate on LEDs</button>
+              <button id="btnDeleteCustomPattern" class="danger" style="padding:5px 8px;font-size:0.73rem;display:none;" onclick="deleteSelectedCustomPattern()">Delete</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="tunerFeedbackBar" class="lg-feedback">
+          Ready — Configure your HyperHDR host in the Home Assistant Configuration tab or below, then click "Connect HyperHDR" or "Test SSH".
+        </div>
+
+        <div class="tuner-workspace">
+          <!-- LEFT PANE: 30-Degree Spectrum Training Colors + White -->
+          <div class="tuner-pane">
+            <div class="tuner-subhead">
+              <span>Training Colors (30°)</span>
+              <label style="font-size:0.71rem;text-transform:none;color:var(--text);cursor:pointer;" title="Automatically opens the selected swatch fullscreen on your rooted LG C4 via SSH!">
+                <input type="checkbox" id="chkTnShowOnTv" /> Auto-Swatch on C4
+              </label>
+            </div>
+            <div id="tunerHueList" class="hue-list"></div>
+          </div>
+
+          <!-- MIDDLE PANE: Vertical Emitter Magnitude Faders -->
+          <div class="tuner-pane">
+            <div class="tuner-subhead">
+              <span id="tunerMixerTitle">Magnitudes: White (D65)</span>
+              <div style="display:flex;gap:5px;"><button style="padding:3px 9px;font-size:0.72rem;" class="primary" onclick="armAndSendSwatch()">Send Swatch</button><button id="btnStopTestMid" style="padding:3px 8px;font-size:0.72rem;" class="danger" onclick="tunerClearOverride(this)">■ Stop</button></div>
+            </div>
+            <div id="tunerFaderBank" class="fader-bank"></div>
+            <div class="swatch-oklch-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <strong style="font-size:0.72rem;color:var(--accent);text-transform:uppercase;">Selected Hue OKLCH Fine-Tune</strong>
+                <button style="padding:1px 7px;font-size:0.68rem;" onclick="resetSelectedSwatchOklch()">Reset LCH</button>
+              </div>
+              <label class="ok-slider" style="margin-bottom:5px;">
+                <span>Lightness L (<strong id="lblSwL">100%</strong>)</span>
+                <input type="range" id="rngSwL" min="50" max="150" step="1" value="100" oninput="onSwatchOklchInput()" onchange="tunerSaveQuiet()" />
+              </label>
+              <label class="ok-slider" style="margin-bottom:5px;">
+                <span>Chroma / Saturation C (<strong id="lblSwC">100%</strong>)</span>
+                <input type="range" id="rngSwC" min="0" max="175" step="1" value="100" oninput="onSwatchOklchInput()" onchange="tunerSaveQuiet()" />
+              </label>
+              <label class="ok-slider">
+                <span>Hue Angle Shift ΔH (<strong id="lblSwH">0.0°</strong>)</span>
+                <input type="range" id="rngSwH" min="-30" max="30" step="0.5" value="0" oninput="onSwatchOklchInput()" onchange="tunerSaveQuiet()" />
+              </label>
+            </div>
+
+            <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:0.77rem;color:var(--muted);">
+              <span>Strip PWM RGB: <strong id="tunerOutRgbText" style="color:#f8fafc;font-family:var(--mono);">255, 196, 188</strong></span>
+              <span id="tunerMixSwatch" style="width:36px;height:18px;border-radius:4px;border:1px solid var(--border);display:inline-block;background:#ffffff;"></span>
+            </div>
+          </div>
+
+          <!-- RIGHT PANE: Nonlinear Emitter Dimming Curve + 5-Bar Perceptual Strip Test -->
+          <div class="tuner-pane">
+            <div class="tuner-subhead">
+              <span id="tunerCurveTitle">Nonlinear Dimming Curve: Ch 1 (Red)</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button id="btnStart5Bar" style="padding:4px 10px;font-size:0.74rem;" class="primary" onclick="armAndStream5Bars()">▶ Stream 5-Bar Test</button>
+                <button id="btnStopTestCurve" style="padding:4px 10px;font-size:0.74rem;" class="danger" onclick="tunerClearOverride(this)" title="Clears all HyperHDR test frames (Shortcut: Esc)">■ Stop Test Frames</button>
+                <button style="padding:4px 9px;font-size:0.74rem;" onclick="tunerResetCurve('gamma22')">Power Curve</button>
+                <button style="padding:4px 9px;font-size:0.74rem;" onclick="tunerResetCurve('linear')">Linear</button>
+              </div>
+            </div>
+
+            <div id="tunerChTabs" class="ch-tabs"></div>
+
+            <div class="curve-layout">
+              <div>
+                <canvas id="tunerCurveCanvas" width="360" height="360"></canvas>
+                <div style="display:flex;justify-content:space-between;margin-top:6px;font-family:var(--mono);font-size:0.73rem;color:var(--muted);">
+                  <span id="tunerKnotReadout">Knots (0/25/50/75/100%): [0, 22, 58, 128, 255]</span>
+                  <span>PWM 0 – 255</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="bars-preview-box">
+                  <div style="font-size:0.76rem;font-weight:700;color:var(--accent);">5-Bar Perceptual Strip Target</div>
+                  <div style="font-size:0.73rem;color:var(--muted);margin-top:3px;">
+                    Drag the 3 interior curve points until Bars 1→4 step evenly in visible brightness on your wall (Bar 5 = true black cutoff).
+                  </div>
+                  <div class="five-bars" id="tunerFiveBars">
+                    <div class="bar-cell" id="tbar-0"><span>100%</span></div>
+                    <div class="bar-cell" id="tbar-1"><span>75%</span></div>
+                    <div class="bar-cell" id="tbar-2"><span>50%</span></div>
+                    <div class="bar-cell" id="tbar-3"><span>25%</span></div>
+                    <div class="bar-cell" id="tbar-4" style="background:#000;"><span>0%</span></div>
+                  </div>
+                </div>
+
+                <div class="diode-cfg-box">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                    <strong style="color:var(--accent);text-transform:uppercase;font-size:0.74rem;">Primary Emitter Channel Setup</strong>
+                    <label style="cursor:pointer;"><input type="checkbox" id="tnDiodeEn" onchange="tunerUpdateDiodeMeta()" /> Enabled</label>
+                  </div>
+                  <div style="display:flex;gap:8px;margin-bottom:8px;">
+                    <input type="text" id="tnDiodeName" style="flex:1;padding:5px 8px;font-size:0.78rem;" onchange="tunerUpdateDiodeMeta()" />
+                    <input type="color" id="tnDiodeColor" style="width:36px;height:30px;padding:0;border:1px solid var(--border);border-radius:6px;background:none;cursor:pointer;" onchange="tunerUpdateDiodeMeta()" />
+                  </div>
+                  <div style="font-size:0.72rem;color:var(--muted);margin-bottom:4px;">Hardware Strip RGB Output Weights:</div>
+                  <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:6px;">
+                    <label style="font-size:0.73rem;">R <input type="number" id="tnWeightR" min="0" max="1" step="0.05" style="width:54px;padding:3px 5px;font-size:0.75rem;" onchange="tunerUpdateDiodeMeta()" /></label>
+                    <label style="font-size:0.73rem;">G <input type="number" id="tnWeightG" min="0" max="1" step="0.05" style="width:54px;padding:3px 5px;font-size:0.75rem;" onchange="tunerUpdateDiodeMeta()" /></label>
+                    <label style="font-size:0.73rem;">B <input type="number" id="tnWeightB" min="0" max="1" step="0.05" style="width:54px;padding:3px 5px;font-size:0.75rem;" onchange="tunerUpdateDiodeMeta()" /></label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    let inputsMap = {"0": "HDMI 0", "1": "HDMI 1", "2": "HDMI 2", "3": "HDMI 3"};
+    let currentState = {};
+    let diagEvents = [];
+    let lgInitialPopulated = false;
+    let ws = null;
+
+    const WIRE_IDS = [
+      "in0", "in1", "in2", "in3",
+      "core-trunk0", "core-trunk1", "core-xbar-up", "core-xbar-dn",
+      "core-tx0", "core-split", "core-mat1", "core-earc", "core-aud",
+      "tx0", "tx1", "earc", "aud"
+    ];
+    let activeWires = new Map();
+
+    function setFeedback(kind, text) {
+      const bar = document.getElementById("lgFeedbackBar");
+      bar.className = "lg-feedback " + (kind || "");
+      bar.textContent = text;
+    }
+
+    function collectLgFormPayload() {
+      const host = document.getElementById("lgHost").value.trim();
+      const ssh_port = parseInt(document.getElementById("lgPort").value || "22", 10);
+      const password = document.getElementById("lgPassword").value;
+      return {
+        enabled: !!host,
+        host,
+        ssh_port,
+        auth_mode: "password",
+        password,
+        detach_arc_speaker_on_rx: document.getElementById("chkLgDetachSpk").checked,
+        disable_earc_on_rx: document.getElementById("chkLgDisableEarc").checked,
+        disable_simplink_on_rx: document.getElementById("chkLgDisableCec").checked,
+        force_hdmi2_on_rx: document.getElementById("chkLgForceHdmi2").checked,
+      };
+    }
+
+    function updateLgUI(lg) {
+      if (!lg) return;
+      const cfg = lg.config || {};
+      const st = lg.status || {};
+
+      if (!lgInitialPopulated) {
+        if (cfg.host) document.getElementById("lgHost").value = cfg.host;
+        if (cfg.ssh_port) document.getElementById("lgPort").value = cfg.ssh_port;
+        document.getElementById("chkLgDetachSpk").checked = cfg.detach_arc_speaker_on_rx !== false;
+        document.getElementById("chkLgDisableEarc").checked = cfg.disable_earc_on_rx !== false;
+        document.getElementById("chkLgDisableCec").checked = cfg.disable_simplink_on_rx !== false;
+        document.getElementById("chkLgForceHdmi2").checked = !!cfg.force_hdmi2_on_rx;
+        lgInitialPopulated = true;
+      }
+
+      const pill = document.getElementById("lgStatusPill");
+      const cardVal = document.getElementById("st-lgstate");
+
+      if (!cfg.host) {
+        pill.className = "pill";
+        pill.textContent = "LG C4 SSH: Enter IP";
+        cardVal.textContent = "Not configured";
+        return;
+      }
+
+      if (st.reachable) {
+        pill.className = "pill lg-online";
+        pill.textContent = `LG C4 Online | eARC: ${(st.earc_support || '?').toUpperCase()} | CEC: ${(st.simplink || '?').toUpperCase()}`;
+        cardVal.textContent = `eARC: ${st.earc_support} | CEC: ${st.simplink} (${st.sound_output})`;
+        if (st.last_action_msg) setFeedback("ok", st.last_action_msg);
+      } else {
+        pill.className = "pill";
+        pill.textContent = `LG C4 SSH Error`;
+        cardVal.textContent = st.last_error || "Unreachable";
+        if (st.last_error) setFeedback("err", `SSH Failed (${cfg.host}): ${st.last_error}`);
+      }
+    }
+
+    async function saveLgConfig(btnEl) {
+      const payload = collectLgFormPayload();
+      if (!payload.host) {
+        setFeedback("err", "Please type your LG C4's IP address into the 'LG C4 IP Address' box first.");
+        return;
+      }
+      if (btnEl) btnEl.disabled = true;
+      setFeedback("pending", `Connecting to root@${payload.host}:${payload.ssh_port} over SSH...`);
+      try {
+        const resp = await fetch("./api/lg/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const text = await resp.text();
+        let data = {};
+        try { data = JSON.parse(text); } catch (_) {
+          setFeedback("err", `Backend HTTP ${resp.status} (Did you Rebuild the add-on to v1.5.0?): ${text.slice(0, 140)}`);
+          return;
+        }
+        if (data.lg) updateLgUI(data.lg);
+        setFeedback(data.ok ? "ok" : "err", data.detail || (data.ok ? "Connected!" : "SSH connection failed."));
+      } catch (err) {
+        setFeedback("err", `Network request error: ${err}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    async function saveLgTogglesOnly() {
+      try {
+        const resp = await fetch("./api/lg/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(collectLgFormPayload()),
+        });
+        const data = await resp.json();
+        if (data.lg) updateLgUI(data.lg);
+      } catch (_) {}
+    }
+
+    async function lgAction(action, btnEl) {
+      const cfg = collectLgFormPayload();
+      if (!cfg.host) {
+        setFeedback("err", "Enter your LG C4's IP address in the box on the left first, then click the button again.");
+        document.getElementById("lgHost").focus();
+        return;
+      }
+      if (btnEl) btnEl.disabled = true;
+      setFeedback("pending", `Running '${action}' on root@${cfg.host}:${cfg.ssh_port} via SSH luna-send...`);
+      try {
+        const resp = await fetch("./api/lg/action", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, config: cfg }),
+        });
+        const text = await resp.text();
+        let data = {};
+        try { data = JSON.parse(text); } catch (_) {
+          setFeedback("err", `Backend HTTP ${resp.status} — Old backend container still running! Go to HA VRROOM Studio -> Rebuild: ${text.slice(0, 120)}`);
+          return;
+        }
+        if (data.lg) updateLgUI(data.lg);
+        setFeedback(data.ok ? "ok" : "err", data.detail || (data.ok ? `Action '${action}' succeeded!` : `Action '${action}' failed.`));
+      } catch (err) {
+        setFeedback("err", `Request error: ${err}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    function updateGuardUI(guard) {
+      if (!guard) return;
+      document.getElementById("chkGuardEn").checked = !!guard.enabled;
+      document.getElementById("chkGuardSoundbarCec").checked = guard.keep_vrroom_cec_for_soundbar !== false;
+      document.getElementById("chkGuardRestore").checked = !!guard.restore_earc_when_idle;
+
+      const pill = document.getElementById("guardPill");
+      if (!guard.enabled) {
+        pill.className = "pill";
+        pill.textContent = "Guard: OFF";
+      } else if (guard.active_state === "clamped_hdmi") {
+        pill.className = "pill guard-active";
+        pill.textContent = "Guard: LOCKED (Auto Re-Lock Active)";
+      } else {
+        pill.className = "pill";
+        pill.textContent = "Guard: Standby (TV Apps OK)";
+      }
+    }
+
+    async function pushGuardConfig() {
+      const payload = {
+        enabled: document.getElementById("chkGuardEn").checked,
+        keep_vrroom_cec_for_soundbar: document.getElementById("chkGuardSoundbarCec").checked,
+        restore_earc_when_idle: document.getElementById("chkGuardRestore").checked,
+      };
+      const resp = await fetch("./api/guard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        updateGuardUI(data.guard);
+      }
+    }
+
+    function toggleMute(txNum) {
+      const key = `mutetx${txNum}audio`;
+      const isMuted = (currentState[key] || "off").toLowerCase().includes("on");
+      sendCmd(`set ${key} ${isMuted ? "off" : "on"}`);
+      setTimeout(() => sendCmd(`get ${key}`), 120);
+    }
+
+    function initWireParticles() {
+      const layer = document.getElementById("chevronLayer");
+      layer.innerHTML = "";
+      WIRE_IDS.forEach(id => {
+        const pathEl = document.getElementById(`bed-${id}`);
+        if (!pathEl) return;
+        const len = pathEl.getTotalLength();
+        const count = Math.max(2, Math.floor(len / 52));
+        const chevrons = [];
+        for (let i = 0; i < count; i++) {
+          const use = document.createElementNS(SVG_NS, "use");
+          use.setAttribute("href", "#flowChevron");
+          use.style.display = "none";
+          layer.appendChild(use);
+          chevrons.push({ el: use, offset: (i / count) * len });
+        }
+        activeWires.set(id, { pathEl, len, chevrons, enabled: false });
+      });
+
+      let lastTs = performance.now();
+      function animate(now) {
+        const dt = (now - lastTs) / 1000;
+        lastTs = now;
+        const speed = 78;
+        activeWires.forEach(w => {
+          if (!w.enabled) return;
+          w.chevrons.forEach(c => {
+            c.offset = (c.offset + speed * dt) % w.len;
+            const pt = w.pathEl.getPointAtLength(c.offset);
+            const pt2 = w.pathEl.getPointAtLength(Math.min(w.len, c.offset + 2));
+            const angle = Math.atan2(pt2.y - pt.y, pt2.x - pt.x) * (180 / Math.PI);
+            c.el.setAttribute("transform", `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)}) rotate(${angle.toFixed(1)})`);
+          });
+        });
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function setWireState(id, enabled, colorType = "av") {
+      const glow = document.getElementById(`glow-${id}`);
+      const w = activeWires.get(id);
+      if (glow) glow.className.baseVal = enabled ? `wire-glow active ${colorType}` : `wire-glow ${colorType}`;
+      if (w) {
+        w.enabled = enabled;
+        w.chevrons.forEach(c => { c.el.style.display = enabled ? "inline" : "none"; });
+      }
+    }
+
+    function isSignalLive(str) {
+      if (!str) return false;
+      const s = str.toLowerCase().trim();
+      if (!s || s === "—" || s === "-" || s === "off" || s === "0") return false;
+      if (s.includes("not connected") || s.includes("no signal") || s.startsWith("off ") || s.includes("0x0") || s.includes("no input routed")) return false;
+      return true;
+    }
+
+    function parseInsel(inselStr) {
+      const nums = (inselStr || "0 4").match(/\d+/g) || ["0", "4"];
+      return [nums[0] || "0", nums[1] || "4"];
+    }
+
+    function shortStream(val, fallback = "No active stream") {
+      if (!val || val === "—") return fallback;
+      return val.length > 30 ? val.slice(0, 29) + "…" : val;
+    }
+
+    function refreshInfogram(state) {
+      Object.entries(inputsMap).forEach(([idx, label]) => {
+        const t = document.getElementById(`lbl-in${idx}`);
+        if (t) t.textContent = label;
+      });
+
+      const opRaw = (state.opmode || "0").trim();
+      const opNum = opRaw.charAt(0);
+      const isSplitter = (opNum === "0" || opNum === "2" || parseInsel(state.insel)[1] === "4");
+      const [tx0In, tx1InRaw] = parseInsel(state.insel);
+      const tx1In = isSplitter ? tx0In : tx1InRaw;
+
+      const muteTx0 = (state.mutetx0audio || "off").toLowerCase().includes("on");
+      const muteTx1 = (state.mutetx1audio || "off").toLowerCase().includes("on");
+
+      const rx0Live = isSignalLive(state.rx0);
+      const rx1Live = isSplitter ? rx0Live : isSignalLive(state.rx1);
+      const tx0Live = isSignalLive(state.tx0);
+      const tx1Live = isSignalLive(state.tx1);
+      const aud0Live = isSignalLive(state.aud0);
+      const audOutLive = isSignalLive(state.audout);
+
+      const tx0Color = muteTx0 ? "vid" : "av";
+      const tx1Color = muteTx1 ? "vid" : "av";
+
+      const modeNames = {
+        "0": "Mode 0: 40Gbps FRL5 Splitter",
+        "1": "Mode 1: 18Gbps Matrix",
+        "2": "Mode 2: 40Gbps VRR Splitter",
+        "3": "Mode 3: Matrix + TX1 Downscaler",
+        "4": "Mode 4: RX0 FRL5 + 18G Matrix"
+      };
+      document.getElementById("svg-opmode").textContent = modeNames[opNum] || `OpMode: ${opRaw}`;
+      document.getElementById("svg-hdr-pill").textContent =
+        `EDID: ${(state.edidmode || "custom").toUpperCase()} | eARC Force: ${(state.earcforce || "auto").toUpperCase()}`;
+
+      ["0", "1", "2", "3"].forEach(idx => {
+        const box = document.getElementById(`box-in${idx}`);
+        const sub = document.getElementById(`sub-in${idx}`);
+        const isPrimary = (idx === tx0In);
+        const isSecondary = (!isSplitter && idx === tx1In);
+
+        if (isPrimary) {
+          box.className.baseVal = "node-box active-av";
+          sub.textContent = rx0Live ? shortStream(state.rx0) : "Selected (No signal)";
+          setWireState(`in${idx}`, rx0Live, "av");
+        } else if (isSecondary) {
+          box.className.baseVal = "node-box active-av";
+          sub.textContent = rx1Live ? shortStream(state.rx1) : "Selected TX1 (No signal)";
+          setWireState(`in${idx}`, rx1Live, "av");
+        } else {
+          box.className.baseVal = "node-box";
+          sub.textContent = "Standby (Click to route)";
+          setWireState(`in${idx}`, false, "av");
+        }
+      });
+
+      // Pre-split internal trunks stay Combined A+V Magenta ("av") all the way to splitHub0 / splitHub1!
+      const tx0FromUpper = (tx0In === "0" || tx0In === "1");
+      const tx0FromLower = (tx0In === "2" || tx0In === "3");
+      const tx1FromUpper = (!isSplitter && (tx1In === "0" || tx1In === "1"));
+      const tx1FromLower = (!isSplitter && (tx1In === "2" || tx1In === "3"));
+
+      setWireState("core-trunk0", rx0Live && tx0FromUpper, "av");
+      setWireState("core-xbar-up", rx0Live && tx0FromLower, "av");
+      setWireState("core-trunk1", rx1Live && tx1FromLower, "av");
+      setWireState("core-xbar-dn", rx1Live && tx1FromUpper, "av");
+
+      // Update bulkhead pins & split hub glow states
+      const pin0Active = (rx0Live && tx0FromUpper) || (rx1Live && tx1FromUpper);
+      const pin1Active = (rx0Live && tx0FromLower) || (rx1Live && tx1FromLower);
+      document.getElementById("portPin0").setAttribute("fill", pin0Active ? "#d946ef" : "#334155");
+      document.getElementById("portPin1").setAttribute("fill", pin1Active ? "#d946ef" : "#334155");
+      document.getElementById("splitHub0").setAttribute("fill", rx0Live ? "#d946ef" : "#334155");
+      document.getElementById("splitHub0").setAttribute("stroke", rx0Live ? "#ffffff" : "#1e293b");
+      document.getElementById("splitHub1").setAttribute("fill", (!isSplitter && rx1Live) ? "#d946ef" : "#334155");
+      document.getElementById("splitHub1").setAttribute("stroke", (!isSplitter && rx1Live) ? "#ffffff" : "#1e293b");
+
+      // Post-split branches switch to Cyan ("vid") when audio is muted or Red ("aud") for audio extraction
+      setWireState("core-tx0", rx0Live && tx0Live, tx0Color);
+      setWireState("tx0", tx0Live, tx0Color);
+
+      if (isSplitter) {
+        setWireState("core-split", rx0Live && tx1Live, tx1Color);
+        setWireState("core-mat1", false, tx1Color);
+      } else {
+        setWireState("core-split", false, tx1Color);
+        setWireState("core-mat1", rx1Live && tx1Live, tx1Color);
+      }
+      setWireState("tx1", tx1Live, tx1Color);
+
+      // Show incoming source audio (AUD0) directly on the active input box on the left!
+      if (rx0Live && aud0Live) {
+        const inSub = document.getElementById(`sub-in${tx0In}`);
+        if (inSub) inSub.textContent = shortStream(`${state.rx0.split(' ')[0]} • ${state.aud0}`);
+      }
+
+      const cecOn = (state.cec || "").toLowerCase().includes("on");
+      const earcOutReady = audOutLive && cecOn;
+      const hdmiAudOutReady = audOutLive || aud0Live;
+
+      setWireState("core-earc", earcOutReady, "aud");
+      setWireState("earc", earcOutReady, "aud");
+      setWireState("core-aud", hdmiAudOutReady, "aud");
+      setWireState("aud", hdmiAudOutReady, "aud");
+
+      document.getElementById("box-tx0").className.baseVal = tx0Live ? `node-box active-${tx0Color}` : "node-box";
+      document.getElementById("sub-tx0").textContent = shortStream(state.tx0, "Disconnected / Off");
+      const tagTx0 = document.getElementById("tag-tx0");
+      tagTx0.textContent = !tx0Live ? "NO SYNC" : (muteTx0 ? "VIDEO ONLY (CYAN — AUDIO MUTED)" : "COMBINED A+V (MAGENTA)");
+      tagTx0.setAttribute("fill", muteTx0 ? "#06b6d4" : "#d946ef");
+
+      document.getElementById("box-tx1").className.baseVal = tx1Live ? `node-box active-${tx1Color}` : "node-box";
+      document.getElementById("sub-tx1").textContent = shortStream(state.tx1, "Disconnected / Off");
+      const tagTx1 = document.getElementById("tag-tx1");
+      tagTx1.textContent = !tx1Live ? "NO SYNC" : (muteTx1 ? "VIDEO ONLY (CYAN)" : "COMBINED A+V");
+      tagTx1.setAttribute("fill", muteTx1 ? "#06b6d4" : "#d946ef");
+
+      document.getElementById("box-earc").className.baseVal = earcOutReady ? "node-box active-aud" : "node-box";
+      document.getElementById("sub-earc").textContent = cecOn ? shortStream(state.audout || state.aud0, "Waiting for Soundbar") : "Paused (VRROOM CEC is OFF)";
+      document.getElementById("tag-earc").textContent = cecOn ? "CEC ON — eARC TRANSMITTING" : "TURN VRROOM CEC ON FOR SOUNDBAR";
+
+      document.getElementById("box-aud").className.baseVal = hdmiAudOutReady ? "node-box active-aud" : "node-box";
+      document.getElementById("sub-aud").textContent = shortStream(state.audout || state.aud0, "Idle");
+
+      const ef = (state.earcforce || "auto").toLowerCase();
+      const btnHdmiAud = document.getElementById("audsrc-hdmi");
+      const btnAutoAud = document.getElementById("audsrc-auto");
+      if (btnHdmiAud) btnHdmiAud.classList.toggle("active-mode", ef.includes("hdmi"));
+      if (btnAutoAud) btnAutoAud.classList.toggle("active-mode", !ef.includes("hdmi"));
+
+      const m0 = document.getElementById("btn-mutetx0");
+      if (m0) m0.textContent = muteTx0 ? "TX0 Audio: MUTED (Cyan)" : "TX0 Audio: Unmuted (Magenta)";
+      const m1 = document.getElementById("btn-mutetx1");
+      if (m1) m1.textContent = muteTx1 ? "TX1 Audio: MUTED (Cyan)" : "TX1 Audio: Unmuted (Magenta)";
+
+      document.querySelectorAll("[data-tx0-btn]").forEach(btn => {
+        btn.classList.toggle("active-route", btn.getAttribute("data-tx0-btn") === tx0In);
+      });
+      document.querySelectorAll("[data-tx1-btn]").forEach(btn => {
+        btn.classList.toggle("active-route", btn.getAttribute("data-tx1-btn") === tx1In);
+      });
+      ["0", "1", "2", "3", "4"].forEach(m => {
+        const b = document.getElementById(`op-${m}`);
+        if (b) b.classList.toggle("active-mode", opNum === m);
+      });
+    }
+
+    function buildMatrixButtons() {
+      [["row-tx0", "inseltx0", "data-tx0-btn"], ["row-tx1", "inseltx1", "data-tx1-btn"]].forEach(([rowId, cmdKey, attr]) => {
+        const container = document.getElementById(rowId);
+        const label = container.querySelector(".matrix-label").outerHTML;
+        container.innerHTML = label;
+        Object.entries(inputsMap).forEach(([idx, name]) => {
+          const btn = document.createElement("button");
+          btn.textContent = name;
+          btn.setAttribute(attr, idx);
+          btn.onclick = () => sendCmd(`set ${cmdKey} ${idx}`);
+          container.appendChild(btn);
+        });
+        if (rowId === "row-tx1") {
+          const followBtn = document.createElement("button");
+          followBtn.textContent = "Follow TX0";
+          followBtn.setAttribute(attr, "4");
+          followBtn.onclick = () => sendCmd("set inseltx1 4");
+          container.appendChild(followBtn);
+        }
+      });
+    }
+
+    function updateTelemetry(state) {
+      if (!state) return;
+      currentState = state;
+      ["rx0", "aud0", "tx0", "tx1", "audout"].forEach(k => {
+        const el = document.getElementById(`st-${k}`);
+        if (el && state[k]) el.textContent = state[k];
+      });
+      refreshInfogram(state);
+    }
+
+    function renderDiagnostics() {
+      const feed = document.getElementById("diagFeed");
+      const filter = document.getElementById("diagFilter").value;
+
+      let drops = 0, hijacks = 0, reneg = 0;
+      diagEvents.forEach(e => {
+        if (e.category === "dropout") drops++;
+        else if (e.category === "uncommanded_switch") hijacks++;
+        else if (e.category === "handshake") reneg++;
+      });
+      document.getElementById("kpi-drops").textContent = drops;
+      document.getElementById("kpi-hijacks").textContent = hijacks;
+      document.getElementById("kpi-reneg").textContent = reneg;
+      document.getElementById("kpi-total").textContent = diagEvents.length;
+
+      const filtered = diagEvents.filter(e => {
+        if (filter === "all") return true;
+        if (filter === "config") return e.category === "config" || e.category === "tcp" || e.category === "switch";
+        return e.category === filter;
+      }).slice().reverse();
+
+      if (!filtered.length) {
+        feed.innerHTML = '<div style="color:var(--muted);font-size:0.84rem;padding:8px;">No dropouts recorded.</div>';
+        return;
+      }
+
+      feed.innerHTML = filtered.slice(0, 120).map(e => `
+        <div class="diag-item ${e.severity || 'info'}">
+          <div class="diag-top">
+            <span><span class="diag-badge badge-${e.severity || 'info'}">${e.port || 'SYS'} • ${e.category}</span></span>
+            <span>${e.iso || ''} | insel: ${e.context?.insel || '—'}</span>
+          </div>
+          <div class="diag-summary">${escapeHtml(e.summary)}</div>
+          <div class="diag-hint">${escapeHtml(e.hint || '')}</div>
+        </div>
+      `).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    async function clearDiagnostics() {
+      await fetch("./api/diagnostics/clear", { method: "POST" });
+      diagEvents = [];
+      renderDiagnostics();
+    }
+
+    function switchHelperTab(tabId, btnEl) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".helper-pane").forEach(p => p.classList.remove("active"));
+      btnEl.classList.add("active");
+      document.getElementById(`pane-${tabId}`).classList.add("active");
+    }
+
+    async function applyPreset(presetId, btnEl) {
+      const fb = document.getElementById("helperFeedback");
+      if (btnEl) btnEl.disabled = true;
+      fb.textContent = `Applying ${presetId}...`;
+      try {
+        const resp = await fetch(`./api/helper/apply/${presetId}`, { method: "POST" });
+        fb.textContent = resp.ok ? `Applied ${presetId}!` : `Error HTTP ${resp.status}`;
+      } catch (e) {
+        fb.textContent = `Error: ${e}`;
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    function appendLog(entry) {
+      const box = document.getElementById("consoleBox");
+      const div = document.createElement("div");
+      div.className = "log-line " + (entry.dir === "tx" ? "log-tx" : "log-rx");
+      const arrow = entry.dir === "tx" ? "TX ▶ " : "RX ◀ ";
+      div.textContent = arrow + entry.ascii;
+      if (document.getElementById("showHex").checked && entry.hex) {
+        const hexSpan = document.createElement("span");
+        hexSpan.className = "log-hex";
+        hexSpan.textContent = `[${entry.hex}]`;
+        div.appendChild(hexSpan);
+      }
+      box.appendChild(div);
+      if (box.childNodes.length > 250) box.removeChild(box.firstChild);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function setConnectionBadge(connected, host) {
+      const dot = document.getElementById("connDot");
+      const txt = document.getElementById("connText");
+      dot.className = connected ? "dot online" : "dot";
+      txt.textContent = connected ? `VRROOM (${host || "TCP 2222"})` : `Reconnecting (${host || "VRROOM"})...`;
+    }
+
+    function connectWebSocket() {
+      const base = window.location.pathname.endsWith("/") ? window.location.pathname : window.location.pathname + "/";
+      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(`${proto}//${window.location.host}${base}ws`);
+
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "init") {
+          if (msg.inputs) { inputsMap = msg.inputs; buildMatrixButtons(); }
+          setConnectionBadge(msg.connected, msg.host);
+          diagEvents = msg.diagnostics || [];
+          renderDiagnostics();
+          updateGuardUI(msg.guard);
+          updateLgUI(msg.lg);
+          if (msg.tuner) updateTunerUI(msg.tuner);
+          updateTelemetry(msg.state);
+          document.getElementById("consoleBox").innerHTML = "";
+          (msg.console || []).forEach(appendLog);
+        } else if (msg.type === "connection") {
+          setConnectionBadge(msg.connected, msg.host);
+          if (msg.diag_event) { diagEvents.push(msg.diag_event); renderDiagnostics(); }
+        } else if (msg.type === "line") {
+          if (msg.entry) appendLog(msg.entry);
+          if (msg.guard) updateGuardUI(msg.guard);
+          if (msg.diag_events && msg.diag_events.length) {
+            diagEvents.push(...msg.diag_events);
+            renderDiagnostics();
+          }
+          updateTelemetry(msg.state);
+        } else if (msg.type === "guard") {
+          updateGuardUI(msg.guard);
+          if (msg.lg) updateLgUI(msg.lg);
+          if (msg.diag_event) { diagEvents.push(msg.diag_event); renderDiagnostics(); }
+        } else if (msg.type === "lg") {
+          updateLgUI(msg.lg);
+          if (msg.diag_event) { diagEvents.push(msg.diag_event); renderDiagnostics(); }
+        } else if (msg.type === "diag") {
+          if (msg.event) { diagEvents.push(msg.event); renderDiagnostics(); }
+          if (msg.lg) updateLgUI(msg.lg);
+        } else if (msg.type === "diag_cleared") {
+          diagEvents = [];
+          renderDiagnostics();
+        }
+      };
+      ws.onclose = () => {
+        setConnectionBadge(false);
+        setTimeout(connectWebSocket, 3000);
+      };
+    }
+
+    async function sendCmd(command) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ command }));
+        return;
+      }
+      await fetch("./api/command", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ command })
+      });
+    }
+
+    function submitConsole(e) {
+      e.preventDefault();
+      const input = document.getElementById("cmdInput");
+      if (input.value.trim()) {
+        sendCmd(input.value.trim());
+        input.value = "";
+      }
+    }
+
+    async function inspectEdid() {
+      const fileInput = document.getElementById("edidFile");
+      const reportEl = document.getElementById("edidReport");
+      if (!fileInput.files.length) return;
+      const fd = new FormData();
+      fd.append("file", fileInput.files[0]);
+      const resp = await fetch("./api/edid/inspect", { method: "POST", body: fd });
+      const data = await resp.json();
+      reportEl.style.display = "block";
+      if (data.valid) {
+        const caps = (data.detected_capabilities || []).join(", ") || "Standard HDMI/CTA-861";
+        reportEl.style.color = "#a7f3d0";
+        reportEl.textContent = `VALID (${data.bytes}B) | Mfg: ${data.manufacturer} (${data.product_code}) | ${caps}`;
+      } else {
+        reportEl.style.color = "#fca5a5";
+        reportEl.textContent = `INVALID EDID: ${data.error}`;
+      }
+    }
+
+    async function uploadEdid() {
+      const fileInput = document.getElementById("edidFile");
+      const slot = document.getElementById("edidSlot").value;
+      const reportEl = document.getElementById("edidReport");
+      if (!fileInput.files.length) {
+        reportEl.style.display = "block";
+        reportEl.style.color = "#fca5a5";
+        reportEl.textContent = "Select a 128-byte or 256-byte .bin EDID file first.";
+        return;
+      }
+      const fd = new FormData();
+      fd.append("file", fileInput.files[0]);
+      const resp = await fetch(`./api/edid/upload/${slot}`, { method: "POST", body: fd });
+      const data = await resp.json();
+      reportEl.style.display = "block";
+      if (resp.ok) {
+        reportEl.style.color = "#22c55e";
+        reportEl.textContent = `Uploaded verified ${data.validation.bytes}-byte EDID to Custom Slot ${slot}.`;
+      } else {
+        reportEl.style.color = "#ef4444";
+        reportEl.textContent = `Upload blocked: ${data.detail}`;
+      }
+    }
+
+    async function triggerSnapshot() {
+      const btn = document.getElementById("snapBtn");
+      const resp = await fetch("./api/backup/snapshot", { method: "POST" });
+      const data = await resp.json();
+      if (resp.ok) {
+        btn.textContent = `Saved (${data.registers_saved} regs)`;
+        setTimeout(() => { btn.textContent = "Save Snapshot"; }, 3000);
+      }
+    }
+
+    
+    // ================= TOP-LEVEL TAB NAVIGATION & NONLINEAR COLOR TRAINING =================
+    let castSwatchWin = null;
+
+    function switchMainView(viewId, btnEl) {
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".view-panel").forEach(p => p.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      const target = document.getElementById(`view-${viewId}`);
+      if (target) target.classList.add("active");
+      if (viewId === "tuner") drawTunerCurve();
+    }
+
+    let tunerHues = [
+      {id:"hue_0", deg:0, name:"Hue 0 Red", swatch:"#ff0000"},
+      {id:"hue_30", deg:30, name:"Hue 30 Orange", swatch:"#ff8000"},
+      {id:"hue_60", deg:60, name:"Hue 60 Yellow", swatch:"#ffff00"},
+      {id:"hue_90", deg:90, name:"Hue 90 Lime", swatch:"#80ff00"},
+      {id:"hue_120", deg:120, name:"Hue 120 Green", swatch:"#00ff00"},
+      {id:"hue_150", deg:150, name:"Hue 150 Clover", swatch:"#00ff80"},
+      {id:"hue_180", deg:180, name:"Hue 180 Cyan", swatch:"#00ffff"},
+      {id:"hue_210", deg:210, name:"Hue 210 Aqua", swatch:"#0080ff"},
+      {id:"hue_240", deg:240, name:"Hue 240 Blue", swatch:"#0000ff"},
+      {id:"hue_270", deg:270, name:"Hue 270 Purple", swatch:"#8000ff"},
+      {id:"hue_300", deg:300, name:"Hue 300 Magenta", swatch:"#ff00ff"},
+      {id:"hue_330", deg:330, name:"Hue 330 Rose", swatch:"#ff0080"},
+      {id:"white", deg:-1, name:"White (D65)", swatch:"#ffffff"}
+    ];
+    let tunerDiodes = [
+      {id:"ch1", name:"Ch 1: Red (625nm)", color_hex:"#ff2424", enabled:true, hw_rgb_weights:[1,0,0], curve_points:[0,22,58,128,255]},
+      {id:"ch2", name:"Ch 2: Green (525nm)", color_hex:"#00e640", enabled:true, hw_rgb_weights:[0,1,0], curve_points:[0,18,48,118,255]},
+      {id:"ch3", name:"Ch 3: Blue (470nm)", color_hex:"#2979ff", enabled:true, hw_rgb_weights:[0,0,1], curve_points:[0,20,52,122,255]},
+      {id:"ch4", name:"Ch 4: Amber (590nm)", color_hex:"#ffaa00", enabled:false, hw_rgb_weights:[1,0.55,0], curve_points:[0,20,55,125,255]},
+      {id:"ch5", name:"Ch 5: Cyan (490nm)", color_hex:"#00e5ff", enabled:false, hw_rgb_weights:[0,0.82,1], curve_points:[0,20,55,125,255]},
+      {id:"ch6", name:"Ch 6: White Emitter", color_hex:"#fff4e0", enabled:false, hw_rgb_weights:[1,0.82,0.76], curve_points:[0,20,55,125,255]}
+    ];
+    let tunerPalette = {
+      hue_0:[1,0,0,0,0,0], hue_30:[1,0.42,0,0,0,0], hue_60:[1,0.85,0,0,0,0], hue_90:[0.52,1,0,0,0,0],
+      hue_120:[0,1,0,0,0,0], hue_150:[0,1,0.45,0,0,0], hue_180:[0,0.95,0.95,0,0,0], hue_210:[0,0.48,1,0,0,0],
+      hue_240:[0,0,1,0,0,0], hue_270:[0.5,0,1,0,0,0], hue_300:[1,0,0.88,0,0,0], hue_330:[1,0,0.42,0,0,0],
+      white:[1.0,0.79,0.76,0,0,0]
+    };
+    let selHueId = "white";
+    let selDiodeIdx = 0;
+    let tunerInitialLoaded = false;
+    let dragKnotIdx = -1;
+    let barPreviewTimer = null;
+    let huePreviewTimer = null;
+    let testOutputMode = false; // false | "5bar" | "swatch"
+
+    function setTestModeBadge(mode) {
+      testOutputMode = mode;
+      ["btnStopTestTop", "btnStopTestMid", "btnStopTestCurve"].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.classList.toggle("live-pulse", !!mode);
+      });
+      const topBtn = document.getElementById("btnStopTestTop");
+      if (topBtn) {
+        topBtn.textContent = mode
+          ? `■ STOP TEST FRAMES (${mode === '5bar' ? '5-Bar Active' : mode === 'pattern' ? 'Pattern Sim Active' : 'Swatch Active'} — Esc)`
+          : "■ Stop Test Frames (Live HDMI)";
+      }
+    }
+
+    // Pressing Escape anywhere immediately kills active test frames!
+    window.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && testOutputMode) {
+        tunerClearOverride();
+      }
+    });
+
+    function setTunerFeedback(kind, msg) {
+      const el = document.getElementById("tunerFeedbackBar");
+      if (!el) return;
+      el.className = "lg-feedback " + (kind || "");
+      el.textContent = msg;
+    }
+
+    function openCastSwatchWindow() {
+      const hueObj = tunerHues.find(h => h.id === selHueId) || tunerHues[12];
+      const hex = hueObj.swatch.replace("#", "");
+      castSwatchWin = window.open(`./api/tuner/swatch/${hex}`, "VRROOMColorSwatch");
+      setTimeout(() => {
+        if (testOutputMode === "5bar") syncCastWindow5Bars();
+        else syncCastWindowColor(hueObj.swatch);
+      }, 350);
+      setTunerFeedback("ok", "Opened Reference Tab — Cast that tab in Chrome to your Shield. It automatically switches between 5-Bar columns and solid Hue swatches!");
+    }
+
+    function syncCastWindowColor(swatchHex) {
+      if (castSwatchWin && !castSwatchWin.closed) {
+        try {
+          const bw = castSwatchWin.document.getElementById("barsWrap");
+          if (bw) bw.style.display = "none";
+          castSwatchWin.document.body.style.background = swatchHex;
+          const lbl = castSwatchWin.document.getElementById("swLbl");
+          if (lbl) lbl.textContent = `Reference Swatch (${swatchHex.toUpperCase()})`;
+        } catch (_) {}
+      }
+    }
+
+    function syncCastWindow5Bars() {
+      if (castSwatchWin && !castSwatchWin.closed) {
+        try {
+          const cur = tunerDiodes[selDiodeIdx];
+          const hex = (cur.color_hex || "#ff2424").replace("#", "");
+          const r = parseInt(hex.slice(0, 2), 16) || 0;
+          const g = parseInt(hex.slice(2, 4), 16) || 0;
+          const b = parseInt(hex.slice(4, 6), 16) || 0;
+          const bw = castSwatchWin.document.getElementById("barsWrap");
+          if (bw) {
+            bw.style.display = "grid";
+            [1.0, 0.75, 0.50, 0.25, 0.0].forEach((f, idx) => {
+              const col = castSwatchWin.document.getElementById(`cb${idx}`);
+              if (col) col.style.background = `rgb(${Math.round(r*f)},${Math.round(g*f)},${Math.round(b*f)})`;
+            });
+          }
+          const lbl = castSwatchWin.document.getElementById("swLbl");
+          if (lbl) lbl.textContent = `5-Bar Perceptual Reference: ${cur.name} (100% / 75% / 50% / 25% / 0%)`;
+        } catch (_) {}
+      }
+    }
+
+    function evalPchipJS(knots) {
+      const xs = [0, 64, 128, 192, 255];
+      const ys = knots.slice(0, 5).map(v => Math.max(0, Math.min(255, Number(v))));
+      for (let i = 1; i < 5; i++) if (ys[i] < ys[i - 1]) ys[i] = ys[i - 1];
+      const h = [64, 64, 64, 63];
+      const delta = [0, 1, 2, 3].map(i => (ys[i + 1] - ys[i]) / h[i]);
+      const d = [0, 0, 0, 0, 0];
+      for (let k = 1; k < 4; k++) {
+        if (delta[k - 1] * delta[k] > 0) {
+          const w1 = 2 * h[k] + h[k - 1], w2 = h[k] + 2 * h[k - 1];
+          d[k] = (w1 + w2) / (w1 / delta[k - 1] + w2 / delta[k]);
+        }
+      }
+      d[0] = ((2 * h[0] + h[1]) * delta[0] - h[0] * delta[1]) / (h[0] + h[1]);
+      if (d[0] * delta[0] <= 0) d[0] = 0;
+      else if (Math.abs(d[0]) > 3 * Math.abs(delta[0])) d[0] = 3 * delta[0];
+      d[4] = ((2 * h[3] + h[2]) * delta[3] - h[3] * delta[2]) / (h[3] + h[2]);
+      if (d[4] * delta[3] <= 0) d[4] = 0;
+      else if (Math.abs(d[4]) > 3 * Math.abs(delta[3])) d[4] = 3 * delta[3];
+
+      const out = new Uint8Array(256);
+      for (let seg = 0; seg < 4; seg++) {
+        const xStart = xs[seg], xEnd = xs[seg + 1], hs = h[seg];
+        for (let x = xStart; x <= xEnd; x++) {
+          const s = (x - xStart) / hs;
+          const h00 = 2*s*s*s - 3*s*s + 1;
+          const h10 = s*s*s - 2*s*s + s;
+          const h01 = -2*s*s*s + 3*s*s;
+          const h11 = s*s*s - s*s;
+          const val = h00*ys[seg] + h10*hs*d[seg] + h01*ys[seg+1] + h11*hs*d[seg+1];
+          out[x] = Math.max(0, Math.min(255, Math.round(val)));
+        }
+      }
+      return out;
+    }
+
+    let activeTableKey = "block_2_yuv_sdr";
+    let tunerTableTrims = {
+      block_2_yuv_sdr: { lightness: 1.00, chroma: 1.00, hue_deg: 0.0, gamma: 1.00 },
+      block_1_yuv_hdr: { lightness: 1.00, chroma: 1.00, hue_deg: 0.0, gamma: 1.00 },
+      block_0_rgb_hdr: { lightness: 1.00, chroma: 1.00, hue_deg: 0.0, gamma: 1.00 }
+    };
+    let tunerSwatchOklch = {};
+
+    function applyOklchTrimJS(rgb01, lScale, cScale, hueDeg, gamma = 1.0) {
+      if (Math.abs(lScale - 1) < 1e-4 && Math.abs(cScale - 1) < 1e-4 && Math.abs(hueDeg) < 1e-3 && Math.abs(gamma - 1) < 1e-4) {
+        return rgb01.map(v => Math.max(0, Math.min(1, v)));
+      }
+      const toLin = (c) => {
+        const v = Math.max(0, Math.min(1, c));
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      };
+      const toSrgb = (v) => {
+        const c = Math.max(0, Math.min(1, v));
+        return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+      };
+      const r = toLin(rgb01[0]), g = toLin(rgb01[1]), b = toLin(rgb01[2]);
+      const l_ = Math.cbrt(Math.max(0, 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b));
+      const m_ = Math.cbrt(Math.max(0, 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b));
+      const s_ = Math.cbrt(Math.max(0, 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b));
+
+      let L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+      const oa = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+      const ob = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+
+      if (Math.abs(gamma - 1) >= 1e-4) {
+        L = Math.pow(Math.max(0, Math.min(1, L)), 1.0 / Math.max(0.25, gamma));
+      }
+      L = Math.max(0, Math.min(1, L * lScale));
+      const C = Math.hypot(oa, ob) * Math.max(0, cScale);
+      const h = Math.atan2(ob, oa) + (hueDeg * Math.PI / 180.0);
+
+      const oaN = (L <= 1e-5 || L >= 0.9999) ? 0 : C * Math.cos(h);
+      const obN = (L <= 1e-5 || L >= 0.9999) ? 0 : C * Math.sin(h);
+
+      const ln = L + 0.3963377774 * oaN + 0.2158037573 * obN;
+      const mn = L - 0.1055613458 * oaN - 0.0638541728 * obN;
+      const sn = L - 0.0894841775 * oaN - 1.2914855480 * obN;
+
+      const l3 = ln * ln * ln, m3 = mn * mn * mn, s3 = sn * sn * sn;
+      const rL = +4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3;
+      const gL = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3;
+      const bL = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.7076147010 * s3;
+
+      return [toSrgb(rL), toSrgb(gL), toSrgb(bL)];
+    }
+
+    function computeLocalHwRgb(mags) {
+      let lvls = [0, 1, 2, 3, 4, 5].map(i => Math.max(0, Math.min(1, mags[i] || 0)));
+      const swOk = tunerSwatchOklch[selHueId] || { l: 1.0, c: 1.0, h: 0.0 };
+      const adjSw = applyOklchTrimJS(lvls.slice(0, 3), swOk.l, swOk.c, swOk.h, 1.0);
+      lvls[0] = adjSw[0]; lvls[1] = adjSw[1]; lvls[2] = adjSw[2];
+      for (let i = 3; i < 6; i++) lvls[i] = Math.max(0, Math.min(1, lvls[i] * swOk.l));
+
+      if (document.getElementById("chkPreviewTableTrim")?.checked) {
+        const tbl = tunerTableTrims[activeTableKey] || { lightness: 1, chroma: 1, hue_deg: 0, gamma: 1 };
+        const adjTbl = applyOklchTrimJS(lvls.slice(0, 3), tbl.lightness, tbl.chroma, tbl.hue_deg, tbl.gamma);
+        lvls[0] = adjTbl[0]; lvls[1] = adjTbl[1]; lvls[2] = adjTbl[2];
+      }
+
+      let r = 0, g = 0, b = 0;
+      tunerDiodes.forEach((d, idx) => {
+        if (!d.enabled) return;
+        const lut = evalPchipJS(d.curve_points);
+        const pwm = lut[Math.round(lvls[idx] * 255)];
+        r += pwm * (d.hw_rgb_weights[0] || 0);
+        g += pwm * (d.hw_rgb_weights[1] || 0);
+        b += pwm * (d.hw_rgb_weights[2] || 0);
+      });
+      return [
+        Math.max(0, Math.min(255, Math.round(r))),
+        Math.max(0, Math.min(255, Math.round(g))),
+        Math.max(0, Math.min(255, Math.round(b)))
+      ];
+    }
+
+    function onServiceModeChange() {
+      const mode = document.getElementById("tnServiceMode").value;
+      const user = document.getElementById("tnSshUser").value.trim() || "pi";
+      document.getElementById("tnCustomPathWrap").style.display = mode === "custom" ? "flex" : "none";
+      let targetPath = "/root/.config/HyperHDR/lut_lin_tables.3d";
+      let svcUnit = "hyperhdr@root";
+      if (mode === "trixie_root") {
+        targetPath = "/root/.config/HyperHDR/lut_lin_tables.3d";
+        svcUnit = "hyperhdr@root";
+      } else if (mode === "trixie_user") {
+        targetPath = user === "root" ? "/root/.config/HyperHDR/lut_lin_tables.3d" : `/home/${user}/.config/HyperHDR/lut_lin_tables.3d`;
+        svcUnit = `hyperhdr@${user}`;
+      } else if (mode === "root") {
+        targetPath = "/root/.hyperhdr/lut_lin_tables.3d";
+        svcUnit = "hyperhdr@root";
+      } else if (mode === "user") {
+        targetPath = user === "root" ? "/root/.hyperhdr/lut_lin_tables.3d" : `/home/${user}/.hyperhdr/lut_lin_tables.3d`;
+        svcUnit = `hyperhdr@${user}`;
+      } else if (mode === "custom") {
+        targetPath = document.getElementById("tnLutPath").value.trim() || "/root/.config/HyperHDR/lut_lin_tables.3d";
+        svcUnit = targetPath.startsWith("/root/") ? "hyperhdr@root" : `hyperhdr@${user}`;
+      }
+      const badge = document.getElementById("tnResolvedTargetBadge");
+      if (badge) badge.textContent = `Target: ${targetPath} (${svcUnit})`;
+      tunerSaveQuiet();
+    }
+
+    function selectLutTable(tblKey) {
+      activeTableKey = tblKey;
+      document.querySelectorAll("#oklchTableTabs .table-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tbl === tblKey);
+      });
+      renderTableOklchSliders();
+      updateMixerReadout();
+      if (testOutputMode === "swatch" && document.getElementById("chkPreviewTableTrim")?.checked) {
+        tunerPreviewCurrentHue();
+      }
+      tunerSaveQuiet();
+    }
+
+    function renderTableOklchSliders() {
+      const cfg = tunerTableTrims[activeTableKey] || { lightness: 1.0, chroma: 1.0, hue_deg: 0.0, gamma: 1.0 };
+      document.getElementById("rngTblL").value = cfg.lightness;
+      document.getElementById("lblTblL").textContent = `${Number(cfg.lightness).toFixed(2)}x`;
+      document.getElementById("rngTblC").value = cfg.chroma;
+      document.getElementById("lblTblC").textContent = `${Number(cfg.chroma).toFixed(2)}x`;
+      document.getElementById("rngTblH").value = cfg.hue_deg;
+      document.getElementById("lblTblH").textContent = `${Number(cfg.hue_deg).toFixed(1)}°`;
+      document.getElementById("rngTblG").value = cfg.gamma;
+      document.getElementById("lblTblG").textContent = `${Number(cfg.gamma).toFixed(2)}x`;
+    }
+
+    function onTableOklchInput() {
+      const l = parseFloat(document.getElementById("rngTblL").value || "1");
+      const c = parseFloat(document.getElementById("rngTblC").value || "1");
+      const h = parseFloat(document.getElementById("rngTblH").value || "0");
+      const g = parseFloat(document.getElementById("rngTblG").value || "1");
+      tunerTableTrims[activeTableKey] = { lightness: l, chroma: c, hue_deg: h, gamma: g };
+      renderTableOklchSliders();
+      updateMixerReadout();
+      if (document.getElementById("chkPreviewTableTrim")?.checked) {
+        if (testOutputMode === "pattern") {
+          clearTimeout(huePreviewTimer);
+          huePreviewTimer = setTimeout(() => tunerPreviewPatternOnLeds(), 90);
+        } else if (isAutoPushSwatchEnabled() || testOutputMode === "swatch") {
+          clearTimeout(huePreviewTimer);
+          huePreviewTimer = setTimeout(() => armAndSendSwatch(), 55);
+        }
+      }
+    }
+
+    function resetCurrentTableOklch() {
+      tunerTableTrims[activeTableKey] = { lightness: 1.0, chroma: 1.0, hue_deg: 0.0, gamma: 1.0 };
+      renderTableOklchSliders();
+      updateMixerReadout();
+      if (testOutputMode === "swatch") tunerPreviewCurrentHue();
+      tunerSaveQuiet();
+    }
+
+    function renderSwatchOklchSliders() {
+      const ok = tunerSwatchOklch[selHueId] || { l: 1.0, c: 1.0, h: 0.0 };
+      const lPct = Math.round(ok.l * 100);
+      const cPct = Math.round(ok.c * 100);
+      document.getElementById("rngSwL").value = lPct;
+      document.getElementById("lblSwL").textContent = `${lPct}%`;
+      document.getElementById("rngSwC").value = cPct;
+      document.getElementById("lblSwC").textContent = `${cPct}%`;
+      document.getElementById("rngSwH").value = ok.h;
+      document.getElementById("lblSwH").textContent = `${Number(ok.h).toFixed(1)}°`;
+    }
+
+    function onSwatchOklchInput() {
+      const l = parseInt(document.getElementById("rngSwL").value || "100", 10) / 100.0;
+      const c = parseInt(document.getElementById("rngSwC").value || "100", 10) / 100.0;
+      const h = parseFloat(document.getElementById("rngSwH").value || "0");
+      tunerSwatchOklch[selHueId] = { l, c, h };
+      renderSwatchOklchSliders();
+      updateMixerReadout();
+      if (testOutputMode === "pattern") {
+        clearTimeout(huePreviewTimer);
+        huePreviewTimer = setTimeout(() => tunerPreviewPatternOnLeds(), 90);
+      } else if (isAutoPushSwatchEnabled() || testOutputMode === "swatch") {
+        clearTimeout(huePreviewTimer);
+        huePreviewTimer = setTimeout(() => armAndSendSwatch(), 55);
+      }
+    }
+
+    function resetSelectedSwatchOklch() {
+      tunerSwatchOklch[selHueId] = { l: 1.0, c: 1.0, h: 0.0 };
+      renderSwatchOklchSliders();
+      updateMixerReadout();
+      if (testOutputMode === "swatch") tunerPreviewCurrentHue();
+      tunerSaveQuiet();
+    }
+
+    function syncTunerHeaderLabels() {
+      const devName = (document.getElementById("tnName")?.value || "").trim() || "Pi 3B";
+      const host = (document.getElementById("tnHost")?.value || "").trim() || "192.168.1.145";
+      const rpcPort = (document.getElementById("tnRpcPort")?.value || "").trim() || "8090";
+
+      const hdrNameEl = document.getElementById("tnHeaderDeviceName");
+      if (hdrNameEl) hdrNameEl.textContent = devName;
+      const hdrHostEl = document.getElementById("tnHeaderHostCode");
+      if (hdrHostEl) hdrHostEl.textContent = `${host}:${rpcPort}`;
+      const btnPortEl = document.getElementById("tnBtnRpcPort");
+      if (btnPortEl) btnPortEl.textContent = rpcPort;
+      const btnDeployEl = document.getElementById("tnBtnDeployName");
+      if (btnDeployEl) btnDeployEl.textContent = devName;
+    }
+
+    function collectTunerPayload() {
+      const payload = {
+        hyperhdr_name: (document.getElementById("tnName")?.value || "").trim() || "Pi 3B",
+        hyperhdr_host: document.getElementById("tnHost").value.trim(),
+        hyperhdr_rpc_port: parseInt(document.getElementById("tnRpcPort").value || "8090", 10),
+        pi_ssh_port: parseInt(document.getElementById("tnSshPort")?.value || "22", 10),
+        pi_service_mode: document.getElementById("tnServiceMode").value,
+        pi_lut_path: document.getElementById("tnLutPath").value.trim(),
+        pi_ssh_user: document.getElementById("tnSshUser").value.trim() || "root",
+        hdr_luminance_boost: parseFloat(document.getElementById("tnHdrBoost").value || "1.00"),
+        auto_push_swatch: document.getElementById("chkAutoPushSwatch") ? document.getElementById("chkAutoPushSwatch").checked : true,
+        auto_sync_hyperhdr_hdr: document.getElementById("chkAutoSyncHdr") ? document.getElementById("chkAutoSyncHdr").checked : false,
+        hdr_paper_white_nits: parseInt(document.getElementById("inpHdrNits")?.value || "203", 10),
+        active_table_key: activeTableKey,
+        table_trims: tunerTableTrims,
+        swatch_oklch: tunerSwatchOklch,
+        diodes: tunerDiodes,
+        palette: tunerPalette
+      };
+      const pw = document.getElementById("tnSshPass").value;
+      if (pw) payload.pi_ssh_password = pw;
+      return payload;
+    }
+
+    function updateTunerUI(tn) {
+      if (!tn) return;
+      if (tn.training_hues) tunerHues = tn.training_hues;
+      const prof = tn.profile || {};
+      const st = tn.status || {};
+      if (!tunerInitialLoaded) {
+        if (prof.hyperhdr_name) document.getElementById("tnName").value = prof.hyperhdr_name;
+        if (prof.hyperhdr_host) document.getElementById("tnHost").value = prof.hyperhdr_host;
+        if (prof.hyperhdr_rpc_port) document.getElementById("tnRpcPort").value = prof.hyperhdr_rpc_port;
+        if (prof.pi_ssh_port) document.getElementById("tnSshPort").value = prof.pi_ssh_port;
+        if (prof.pi_service_mode) document.getElementById("tnServiceMode").value = prof.pi_service_mode;
+        if (prof.pi_lut_path) document.getElementById("tnLutPath").value = prof.pi_lut_path;
+        if (prof.pi_ssh_user) document.getElementById("tnSshUser").value = prof.pi_ssh_user;
+        if (prof.hdr_luminance_boost !== undefined) {
+          document.getElementById("tnHdrBoost").value = prof.hdr_luminance_boost;
+          document.getElementById("tnBoostVal").textContent = Number(prof.hdr_luminance_boost).toFixed(2);
+        }
+        if (prof.auto_push_swatch !== undefined && document.getElementById("chkAutoPushSwatch")) {
+          document.getElementById("chkAutoPushSwatch").checked = !!prof.auto_push_swatch;
+          syncAutoPushPillStyle();
+        }
+        if (prof.auto_sync_hyperhdr_hdr !== undefined && document.getElementById("chkAutoSyncHdr")) {
+          document.getElementById("chkAutoSyncHdr").checked = !!prof.auto_sync_hyperhdr_hdr;
+        }
+        if (prof.hdr_paper_white_nits && document.getElementById("inpHdrNits")) {
+          document.getElementById("inpHdrNits").value = prof.hdr_paper_white_nits;
+        }
+        if (prof.active_table_key) activeTableKey = prof.active_table_key;
+        if (prof.table_trims) tunerTableTrims = { ...tunerTableTrims, ...prof.table_trims };
+        if (prof.swatch_oklch) tunerSwatchOklch = prof.swatch_oklch;
+        if (prof.diodes && prof.diodes.length) tunerDiodes = prof.diodes;
+        if (prof.palette) tunerPalette = prof.palette;
+        tunerInitialLoaded = true;
+        syncTunerHeaderLabels();
+        onServiceModeChange();
+        renderTunerAll();
+      }
+      const passBadge = document.getElementById("tnPassSavedBadge");
+      const passInput = document.getElementById("tnSshPass");
+      if (passBadge) passBadge.textContent = prof.password_set ? "● Saved" : "";
+      if (passInput && prof.password_set && !passInput.value) {
+        passInput.placeholder = "Password saved (type to change)";
+      }
+      if (prof.resolved_lut_path && prof.resolved_service_unit) {
+        const badge = document.getElementById("tnResolvedTargetBadge");
+        if (badge) badge.textContent = `Target: ${prof.resolved_lut_path} (${prof.resolved_service_unit})`;
+      }
+      const baseBadge = document.getElementById("tnBaseLutBadge");
+      if (baseBadge) baseBadge.textContent = st.has_base_lut ? "● Cached" : "";
+      if (st.hdr_tone_mapping !== undefined) renderHyperHdrModeBtn(!!st.hdr_tone_mapping);
+      if (tn.patterns) renderTestPatternsDropdown(tn.patterns);
+      if (st.test_frame_active !== undefined) setTestModeBadge(st.test_frame_active);
+      if (st.last_msg) setTunerFeedback(st.rpc_connected ? "ok" : "", st.last_msg);
+    }
+
+    function renderHueList() {
+      const box = document.getElementById("tunerHueList");
+      if (!box) return;
+      box.innerHTML = tunerHues.map(h => `
+        <div class="hue-row ${h.id === selHueId ? 'selected' : ''}" onclick="selectTunerHue('${h.id}')">
+          <span class="hue-swatch-box" style="background:${h.swatch};"></span>
+          <span class="hue-name">${h.name}</span>
+        </div>
+      `).join("");
+    }
+
+    function selectTunerHue(hid) {
+      selHueId = hid;
+      const hueObj = tunerHues.find(h => h.id === selHueId) || tunerHues[12];
+      syncCastWindowColor(hueObj.swatch);
+      renderHueList();
+      renderFaders();
+      if (isAutoPushSwatchEnabled()) {
+        armAndSendSwatch();
+      } else {
+        tunerSaveQuiet();
+      }
+    }
+
+    function renderFaders() {
+      const bank = document.getElementById("tunerFaderBank");
+      if (!bank) return;
+      const hueObj = tunerHues.find(h => h.id === selHueId) || tunerHues[12];
+      document.getElementById("tunerMixerTitle").textContent = `Magnitudes: ${hueObj.name}`;
+      const mags = tunerPalette[selHueId] || [0,0,0,0,0,0];
+
+      bank.innerHTML = tunerDiodes.map((d, idx) => {
+        const valPct = Math.round((mags[idx] || 0) * 100);
+        return `
+          <div class="fader-col ${d.enabled ? '' : 'disabled'}">
+            <div class="fader-pct" id="fpct-${idx}">${valPct}%</div>
+            <div class="fader-track-wrap">
+              <div class="fader-bar-bg">
+                <div class="fader-bar-fill" id="ffill-${idx}" style="height:${valPct}%;background:${d.color_hex};"></div>
+              </div>
+              <div class="fader-thumb-vis" id="fthumb-${idx}" style="bottom:calc(${valPct}% - 5px);"></div>
+              <input class="vert-range" type="range" min="0" max="100" step="1" value="${valPct}"
+                oninput="onTunerFaderInput(${idx}, this.value)" onchange="tunerSaveQuiet()" />
+            </div>
+            <div class="fader-lbl">Ch ${idx + 1}</div>
+          </div>
+        `;
+      }).join("");
+      renderSwatchOklchSliders();
+      updateMixerReadout();
+    }
+
+    function updateMixerReadout() {
+      const mags = tunerPalette[selHueId] || [0,0,0,0,0,0];
+      const [r, g, b] = computeLocalHwRgb(mags);
+      document.getElementById("tunerOutRgbText").textContent = `${r}, ${g}, ${b}`;
+      document.getElementById("tunerMixSwatch").style.background = `rgb(${r},${g},${b})`;
+    }
+
+    function onTunerFaderInput(chIdx, pctStr) {
+      const pct = parseInt(pctStr, 10);
+      if (!tunerPalette[selHueId]) tunerPalette[selHueId] = [0,0,0,0,0,0];
+      tunerPalette[selHueId][chIdx] = pct / 100.0;
+      document.getElementById(`fpct-${chIdx}`).textContent = `${pct}%`;
+      document.getElementById(`ffill-${chIdx}`).style.height = `${pct}%`;
+      document.getElementById(`fthumb-${chIdx}`).style.bottom = `calc(${pct}% - 5px)`;
+      updateMixerReadout();
+
+      if (testOutputMode === "pattern") {
+        clearTimeout(huePreviewTimer);
+        huePreviewTimer = setTimeout(() => tunerPreviewPatternOnLeds(), 90);
+      } else if (isAutoPushSwatchEnabled() || testOutputMode === "swatch") {
+        clearTimeout(huePreviewTimer);
+        huePreviewTimer = setTimeout(() => armAndSendSwatch(), 55);
+      }
+    }
+
+    function renderChTabs() {
+      const bar = document.getElementById("tunerChTabs");
+      if (!bar) return;
+      bar.innerHTML = tunerDiodes.map((d, idx) => `
+        <button class="ch-tab ${idx === selDiodeIdx ? 'active' : ''}" onclick="selectTunerDiode(${idx})">
+          <span class="ch-pip" style="background:${d.color_hex};opacity:${d.enabled ? 1 : 0.3};"></span>
+          Ch ${idx + 1}${d.enabled ? '' : ' (Off)'}
+        </button>
+      `).join("");
+
+      const cur = tunerDiodes[selDiodeIdx];
+      document.getElementById("tunerCurveTitle").textContent = `Nonlinear Dimming Curve: ${cur.name}`;
+      document.getElementById("tnDiodeEn").checked = !!cur.enabled;
+      document.getElementById("tnDiodeName").value = cur.name;
+      document.getElementById("tnDiodeColor").value = cur.color_hex;
+      document.getElementById("tnWeightR").value = cur.hw_rgb_weights[0];
+      document.getElementById("tnWeightG").value = cur.hw_rgb_weights[1];
+      document.getElementById("tnWeightB").value = cur.hw_rgb_weights[2];
+    }
+
+    function selectTunerDiode(idx) {
+      selDiodeIdx = idx;
+      renderChTabs();
+      drawTunerCurve();
+      // Only stream 5-bars automatically if 5-Bar Test Mode is currently active (never re-stick after clicking Stop!)
+      if (testOutputMode === "5bar" && tunerDiodes[idx].enabled) {
+        tunerStream5Bars();
+      }
+    }
+
+    function tunerUpdateDiodeMeta() {
+      const cur = tunerDiodes[selDiodeIdx];
+      cur.enabled = document.getElementById("tnDiodeEn").checked;
+      cur.name = document.getElementById("tnDiodeName").value.trim() || `Ch ${selDiodeIdx + 1}`;
+      cur.color_hex = document.getElementById("tnDiodeColor").value;
+      cur.hw_rgb_weights = [
+        parseFloat(document.getElementById("tnWeightR").value || "0"),
+        parseFloat(document.getElementById("tnWeightG").value || "0"),
+        parseFloat(document.getElementById("tnWeightB").value || "0")
+      ];
+      renderChTabs();
+      renderFaders();
+      drawTunerCurve();
+      tunerSaveQuiet();
+    }
+
+    function drawTunerCurve() {
+      const canvas = document.getElementById("tunerCurveCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      const pad = 30;
+      const plotW = W - pad * 2, plotH = H - pad * 2;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "#060a14";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = "#1b2742";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 8; i++) {
+        const gx = pad + (i / 8) * plotW;
+        const gy = pad + (i / 8) * plotH;
+        ctx.beginPath(); ctx.moveTo(gx, pad); ctx.lineTo(gx, pad + plotH); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad, gy); ctx.lineTo(pad + plotW, gy); ctx.stroke();
+      }
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "10px monospace";
+      [0, 64, 128, 192, 255].forEach(val => {
+        const gy = pad + plotH - (val / 255) * plotH;
+        ctx.fillText(String(val), W - 25, gy + 3);
+      });
+
+      const cur = tunerDiodes[selDiodeIdx];
+      const knots = cur.curve_points;
+      const lut = evalPchipJS(knots);
+
+      ctx.strokeStyle = cur.color_hex;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let x = 0; x <= 255; x++) {
+        const px = pad + (x / 255) * plotW;
+        const py = pad + plotH - (lut[x] / 255) * plotH;
+        if (x === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      const knotXs = [0, 64, 128, 192, 255];
+      knotXs.forEach((kx, idx) => {
+        const px = pad + (kx / 255) * plotW;
+        const py = pad + plotH - (knots[idx] / 255) * plotH;
+        ctx.fillStyle = "#f8fafc";
+        ctx.strokeStyle = cur.color_hex;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        if (idx === 0) ctx.rect(px - 4.5, py - 4.5, 9, 9);
+        else ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      document.getElementById("tunerKnotReadout").textContent =
+        `Knots (0/25/50/75/100%): [${knots.map(v => Math.round(v)).join(", ")}]`;
+
+      const barSteps = [255, 192, 128, 64, 0];
+      const labels = ["100%", "75%", "50%", "25%", "0%"];
+      barSteps.forEach((sx, bIdx) => {
+        const pwm = lut[sx];
+        const r = Math.min(255, Math.round(pwm * cur.hw_rgb_weights[0]));
+        const g = Math.min(255, Math.round(pwm * cur.hw_rgb_weights[1]));
+        const b = Math.min(255, Math.round(pwm * cur.hw_rgb_weights[2]));
+        const cell = document.getElementById(`tbar-${bIdx}`);
+        if (cell) {
+          cell.style.background = `rgb(${r},${g},${b})`;
+          cell.innerHTML = `<span>${labels[bIdx]}<br>${pwm}</span>`;
+        }
+      });
+    }
+
+    function initTunerCanvasDrag() {
+      const canvas = document.getElementById("tunerCurveCanvas");
+      if (!canvas) return;
+      const pad = 30;
+      const knotXs = [0, 64, 128, 192, 255];
+
+      function getCoords(ev) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+        const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        return [(clientX - rect.left) * scaleX, (clientY - rect.top) * scaleY];
+      }
+
+      function onDown(ev) {
+        const [mx, my] = getCoords(ev);
+        const plotW = canvas.width - pad * 2, plotH = canvas.height - pad * 2;
+        const knots = tunerDiodes[selDiodeIdx].curve_points;
+        let bestIdx = -1, bestDist = 26;
+        knotXs.forEach((kx, idx) => {
+          const px = pad + (kx / 255) * plotW;
+          const py = pad + plotH - (knots[idx] / 255) * plotH;
+          const dist = Math.hypot(mx - px, my - py);
+          if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
+        });
+        if (bestIdx !== -1) {
+          dragKnotIdx = bestIdx;
+          ev.preventDefault();
+        }
+      }
+
+      function onMove(ev) {
+        if (dragKnotIdx === -1) return;
+        ev.preventDefault();
+        const [, my] = getCoords(ev);
+        const plotH = canvas.height - pad * 2;
+        let newY = Math.round(((pad + plotH - my) / plotH) * 255);
+        newY = Math.max(0, Math.min(255, newY));
+
+        const knots = tunerDiodes[selDiodeIdx].curve_points;
+        const minAllowed = dragKnotIdx > 0 ? knots[dragKnotIdx - 1] : 0;
+        const maxAllowed = dragKnotIdx < 4 ? knots[dragKnotIdx + 1] : 255;
+        knots[dragKnotIdx] = Math.max(minAllowed, Math.min(maxAllowed, newY));
+
+        drawTunerCurve();
+        updateMixerReadout();
+        if (testOutputMode === "5bar") {
+          clearTimeout(barPreviewTimer);
+          barPreviewTimer = setTimeout(() => tunerStream5Bars(), 55);
+        } else if (testOutputMode === "swatch") {
+          clearTimeout(huePreviewTimer);
+          huePreviewTimer = setTimeout(() => tunerPreviewCurrentHue(), 55);
+        } else if (testOutputMode === "pattern") {
+          clearTimeout(huePreviewTimer);
+          huePreviewTimer = setTimeout(() => tunerPreviewPatternOnLeds(), 95);
+        }
+      }
+
+      function onUp() {
+        if (dragKnotIdx !== -1) {
+          dragKnotIdx = -1;
+          tunerSaveQuiet();
+        }
+      }
+
+      canvas.addEventListener("mousedown", onDown);
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+      canvas.addEventListener("touchstart", onDown, { passive: false });
+      window.addEventListener("touchmove", onMove, { passive: false });
+      window.addEventListener("touchend", onUp);
+    }
+
+    function tunerResetCurve(mode) {
+      const cur = tunerDiodes[selDiodeIdx];
+      cur.curve_points = mode === "linear" ? [0, 64, 128, 192, 255] : [0, 20, 54, 124, 255];
+      drawTunerCurve();
+      updateMixerReadout();
+      if (testOutputMode === "5bar") tunerStream5Bars();
+      else if (testOutputMode === "swatch") tunerPreviewCurrentHue();
+      tunerSaveQuiet();
+    }
+
+    async function tunerSaveQuiet() {
+      try {
+        await fetch("./api/tuner/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(collectTunerPayload())
+        });
+      } catch (_) {}
+    }
+
+    async function tunerTestRpc(btnEl) {
+      if (btnEl) btnEl.disabled = true;
+      const p = collectTunerPayload();
+      setTunerFeedback("pending", `Connecting to HyperHDR (${p.hyperhdr_name}) @ ${p.hyperhdr_host}:${p.hyperhdr_rpc_port}...`);
+      try {
+        const resp = await fetch("./api/tuner/test_rpc", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(collectTunerPayload())
+        });
+        const data = await resp.json();
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Done");
+      } catch (e) {
+        setTunerFeedback("err", `RPC request failed: ${e}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    function armAndStream5Bars() {
+      setTestModeBadge("5bar");
+      tunerStream5Bars();
+    }
+
+    async function tunerStream5Bars() {
+      if (!testOutputMode) setTestModeBadge("5bar");
+      syncCastWindow5Bars();
+      try {
+        const resp = await fetch("./api/tuner/preview_bars", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...collectTunerPayload(),
+            diode_index: selDiodeIdx,
+            curve_points: tunerDiodes[selDiodeIdx].curve_points,
+            show_on_lg_tv: document.getElementById("chkTnShowOnTv").checked
+          })
+        });
+        const data = await resp.json();
+        if (data.ok) {
+          setTestModeBadge("5bar");
+          setTunerFeedback("ok", data.detail || "5-Bar test active — Click 'Stop Test Frames' (or press Esc) to return to live video.");
+        } else {
+          setTunerFeedback("err", data.detail || "HyperHDR 5-Bar stream failed");
+        }
+      } catch (e) {
+        setTunerFeedback("err", `HyperHDR 5-Bar request failed: ${e}`);
+      }
+    }
+
+    function armAndSendSwatch() {
+      setTestModeBadge("swatch");
+      tunerPreviewCurrentHue();
+    }
+
+    async function tunerPreviewCurrentHue() {
+      if (!testOutputMode) setTestModeBadge("swatch");
+      const hueObj = tunerHues.find(h => h.id === selHueId) || tunerHues[12];
+      syncCastWindowColor(hueObj.swatch);
+      try {
+        const resp = await fetch("./api/tuner/preview_hue", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...collectTunerPayload(),
+            hue_id: selHueId,
+            magnitudes: tunerPalette[selHueId],
+            preview_table_trim: document.getElementById("chkPreviewTableTrim")?.checked || false,
+            show_on_lg_tv: document.getElementById("chkTnShowOnTv").checked,
+            swatch_hex: hueObj.swatch
+          })
+        });
+        const data = await resp.json();
+        if (data.ok) {
+          setTestModeBadge("swatch");
+          setTunerFeedback("ok", data.detail || "Swatch active — Click 'Stop Test Frames' (or press Esc) to return to live video.");
+        } else {
+          setTunerFeedback("err", data.detail || "HyperHDR swatch stream failed");
+        }
+      } catch (e) {
+        setTunerFeedback("err", `HyperHDR swatch request failed: ${e}`);
+      }
+    }
+
+    async function tunerClearOverride(btnEl) {
+      // Immediately disarm & cancel in-flight timers so drag events NEVER re-stick the test pattern!
+      clearTimeout(barPreviewTimer);
+      clearTimeout(huePreviewTimer);
+      setTestModeBadge(false);
+      if (btnEl) btnEl.disabled = true;
+      try {
+        const resp = await fetch("./api/tuner/clear", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...collectTunerPayload(),
+            close_lg_swatch: document.getElementById("chkTnShowOnTv").checked
+          })
+        });
+        const data = await resp.json();
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Test frames stopped — Live HDMI capture restored.");
+      } catch (e) {
+        setTunerFeedback("err", `Clear failed: ${e}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    async function fetchJsonSafe(url, opts) {
+      const resp = await fetch(url, opts);
+      const text = await resp.text();
+      let data = null;
+      try {
+        data = JSON.parse(text);
+      } catch (_) {
+        throw new Error(`HTTP ${resp.status}: ${text.slice(0, 180)}`);
+      }
+      if (!resp.ok && data && data.detail) {
+        throw new Error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail));
+      }
+      return data;
+    }
+
+    async function pollTunerBackgroundJob() {
+      while (true) {
+        await new Promise(r => setTimeout(r, 1000));
+        const snap = await fetchJsonSafe("./api/tuner/job", { method: "GET" });
+        if (snap.tuner) updateTunerUI(snap.tuner);
+        if (snap.running) {
+          setTunerFeedback("pending", snap.detail || "Working...");
+          continue;
+        }
+        return snap;
+      }
+    }
+
+    let tunerPatternsList = [];
+    let currentHyperHdrToneMap = false;
+
+    function isAutoPushSwatchEnabled() {
+      const el = document.getElementById("chkAutoPushSwatch");
+      return el ? !!el.checked : true;
+    }
+
+    function syncAutoPushPillStyle() {
+      const pill = document.getElementById("lblAutoPushPill");
+      const hint = document.getElementById("lblSilentStatusHint");
+      const autoOn = isAutoPushSwatchEnabled();
+      if (pill) {
+        pill.classList.toggle("silent-active", !autoOn);
+      }
+      if (hint) {
+        hint.textContent = autoOn
+          ? "Auto-Push Swatch is ON — uncheck 'Auto-Push Swatch to LEDs' to edit curves/hues silently over your own HDMI image."
+          : "SILENT LIVE HDMI EDIT ACTIVE — clicking hues, curves & OKLCH sliders will NOT override your live HDMI image!";
+        hint.style.color = autoOn ? "var(--muted)" : "#6ee7b7";
+      }
+    }
+
+    function onAutoPushToggle() {
+      syncAutoPushPillStyle();
+      if (!isAutoPushSwatchEnabled() && testOutputMode) {
+        tunerClearOverride();
+      } else {
+        tunerSaveQuiet();
+      }
+    }
+
+    function enableSilentLiveHdmiMode() {
+      const chk = document.getElementById("chkAutoPushSwatch");
+      if (chk) chk.checked = false;
+      syncAutoPushPillStyle();
+      tunerClearOverride();
+      setTunerFeedback("ok", "Silent Live HDMI Mode enabled — click any 30° hue, fader, OKLCH slider, or 5-bar curve without overriding your HDMI image!");
+    }
+
+    function renderHyperHdrModeBtn(isHdr) {
+      currentHyperHdrToneMap = !!isHdr;
+      const btn = document.getElementById("btnHyperHdrToneMap");
+      if (!btn) return;
+      btn.className = "hdr-mode-btn " + (isHdr ? "hdr-on" : "hdr-off");
+      btn.textContent = isHdr
+        ? "HyperHDR LUT Active: HDR (Table 1/0) — Click for SDR"
+        : "HyperHDR LUT Active: SDR (Table 2) — Click for HDR";
+    }
+
+    async function toggleHyperHdrMode(btnEl) {
+      if (btnEl) btnEl.disabled = true;
+      const nextState = !currentHyperHdrToneMap;
+      try {
+        const data = await fetchJsonSafe("./api/tuner/hdr_mode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: nextState, profile: collectTunerPayload() })
+        });
+        if (data.tuner) updateTunerUI(data.tuner);
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Updated HyperHDR HDR mode");
+      } catch (e) {
+        setTunerFeedback("err", `HyperHDR HDR toggle error: ${e.message || e}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    async function setVrroomHdrCustom(forceOn) {
+      try {
+        const data = await fetchJsonSafe("./api/tuner/vrroom_hdr_force", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: !!forceOn })
+        });
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Sent VRROOM HDR command");
+      } catch (e) {
+        setTunerFeedback("err", `VRROOM HDR command failed: ${e.message || e}`);
+      }
+    }
+
+    function renderTestPatternsDropdown(patterns) {
+      tunerPatternsList = Array.isArray(patterns) ? patterns : [];
+      const sel = document.getElementById("selTestPattern");
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = tunerPatternsList.map(p => {
+        const hdrTag = p.has_hdr10_mp4 ? " [HDR10 .mp4 Ready]" : "";
+        return `<option value="${escapeHtml(p.name)}">${escapeHtml(p.label || p.name)}${hdrTag}</option>`;
+      }).join("");
+      if (prev && tunerPatternsList.some(p => p.name === prev)) {
+        sel.value = prev;
+      }
+      onSelectTestPattern();
+    }
+
+    function getSelectedPatternObj() {
+      const sel = document.getElementById("selTestPattern");
+      const name = sel?.value || "builtin_spectrum_gradient.png";
+      return tunerPatternsList.find(p => p.name === name) || tunerPatternsList[0] || { name, is_builtin: true };
+    }
+
+    function getDirectPort8099Base() {
+      const host = window.location.hostname || "homeassistant.local";
+      return `http://${host}:8099`;
+    }
+
+    function onSelectTestPattern() {
+      const p = getSelectedPatternObj();
+      if (!p) return;
+      const thumb = document.getElementById("imgPatternThumb");
+      if (thumb) {
+        thumb.src = p.is_video ? "./api/tuner/patterns/file/builtin_spectrum_gradient.png" : `./api/tuner/patterns/file/${encodeURIComponent(p.name)}`;
+      }
+      const delBtn = document.getElementById("btnDeleteCustomPattern");
+      if (delBtn) delBtn.style.display = p.is_builtin ? "none" : "inline-block";
+
+      const dlBtn = document.getElementById("btnDownloadHdr10Mp4");
+      const cpBtn = document.getElementById("btnCopyHdr10Url");
+      const infoLbl = document.getElementById("lblPatternShareInfo");
+      const host = window.location.hostname || "homeassistant.local";
+      if (p.has_hdr10_mp4 && p.hdr10_mp4_name) {
+        if (dlBtn) dlBtn.style.display = "inline-block";
+        if (cpBtn) cpBtn.style.display = "inline-block";
+        if (infoLbl) {
+          infoLbl.textContent = `HDR10 Ready — Shield SMB: \\\\${host}\\share\\vrroom_test_patterns\\${p.hdr10_mp4_name} | VLC URL: ${getDirectPort8099Base()}/api/tuner/patterns/hdr10/${p.hdr10_mp4_name}`;
+        }
+      } else {
+        if (dlBtn) dlBtn.style.display = "none";
+        if (cpBtn) cpBtn.style.display = "none";
+        if (infoLbl) {
+          infoLbl.textContent = `SDR Ready (\\\\${host}\\share\\vrroom_test_patterns\\${p.name}) — Click 'Build True HDR10 (.mp4)' to generate 10-bit BT.2020 PQ video`;
+        }
+      }
+    }
+
+    async function tunerUploadCustomPattern(inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      setTunerFeedback("pending", `Uploading custom test pattern '${file.name}'...`);
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const data = await fetchJsonSafe("./api/tuner/patterns/upload", { method: "POST", body: fd });
+        if (data.tuner) updateTunerUI(data.tuner);
+        if (data.name && document.getElementById("selTestPattern")) {
+          document.getElementById("selTestPattern").value = data.name;
+          onSelectTestPattern();
+        }
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Pattern uploaded");
+      } catch (e) {
+        setTunerFeedback("err", `Pattern upload failed: ${e.message || e}`);
+      } finally {
+        inputEl.value = "";
+      }
+    }
+
+    async function deleteSelectedCustomPattern() {
+      const p = getSelectedPatternObj();
+      if (!p || p.is_builtin) return;
+      try {
+        const data = await fetchJsonSafe(`./api/tuner/patterns/${encodeURIComponent(p.name)}`, { method: "DELETE" });
+        if (data.tuner) updateTunerUI(data.tuner);
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Deleted custom pattern");
+      } catch (e) {
+        setTunerFeedback("err", `Delete failed: ${e.message || e}`);
+      }
+    }
+
+    function openPatternViewer(mode) {
+      const p = getSelectedPatternObj();
+      const url = `./api/tuner/pattern_viewer?name=${encodeURIComponent(p.name)}&mode=${encodeURIComponent(mode || 'sdr')}`;
+      window.open(url, "VRROOMPatternViewer");
+    }
+
+    async function buildAndOpenHdr10Pattern(btnEl) {
+      const p = getSelectedPatternObj();
+      const nits = parseInt(document.getElementById("inpHdrNits")?.value || "203", 10);
+      if (btnEl) btnEl.disabled = true;
+      setTunerFeedback("pending", `Encoding 10-bit HEVC Main10 BT.2020 ST.2084 PQ HDR10 loop for '${p.name}' (${nits} nits white)...`);
+      try {
+        const data = await fetchJsonSafe("./api/tuner/patterns/build_hdr10", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: p.name, paper_white_nits: nits })
+        });
+        if (data.tuner) updateTunerUI(data.tuner);
+        if (data.ok) {
+          document.getElementById("selTestPattern").value = p.name;
+          onSelectTestPattern();
+          openPatternViewer("hdr10");
+        }
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "HDR10 build complete");
+      } catch (e) {
+        setTunerFeedback("err", `HDR10 encode failed: ${e.message || e}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    function downloadCurrentHdr10Mp4() {
+      const p = getSelectedPatternObj();
+      if (p?.hdr10_mp4_name) {
+        window.open(`./api/tuner/patterns/hdr10/${encodeURIComponent(p.hdr10_mp4_name)}`, "_blank");
+      }
+    }
+
+    async function copyCurrentHdr10LanUrl() {
+      const p = getSelectedPatternObj();
+      if (!p?.hdr10_mp4_name) return;
+      const lanUrl = `${getDirectPort8099Base()}/api/tuner/patterns/hdr10/${encodeURIComponent(p.hdr10_mp4_name)}`;
+      try {
+        await navigator.clipboard.writeText(lanUrl);
+        setTunerFeedback("ok", `Copied Shield VLC/Kodi HDR10 Stream URL: ${lanUrl}`);
+      } catch (_) {
+        prompt("Copy this Direct LAN HDR10 Stream URL for VLC / Kodi on Shield:", lanUrl);
+      }
+    }
+
+    async function tunerPreviewPatternOnLeds(btnEl) {
+      const p = getSelectedPatternObj();
+      if (btnEl) btnEl.disabled = true;
+      try {
+        const data = await fetchJsonSafe("./api/tuner/patterns/preview_leds", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...collectTunerPayload(),
+            pattern_name: p.name,
+            preview_table_trim: document.getElementById("chkPreviewTableTrim")?.checked ?? true
+          })
+        });
+        if (data.ok) {
+          setTestModeBadge("pattern");
+          setTunerFeedback("ok", data.detail || "Simulating pattern on HyperHDR LEDs");
+        } else {
+          setTunerFeedback("err", data.detail || "Pattern simulation failed");
+        }
+      } catch (e) {
+        setTunerFeedback("err", `Pattern LED preview failed: ${e.message || e}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    async function tunerImportProfileJson(inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      try {
+        const txt = await file.text();
+        const parsed = JSON.parse(txt);
+        const data = await fetchJsonSafe("./api/tuner/import_profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(parsed)
+        });
+        if (data.tuner) {
+          tunerInitialLoaded = false;
+          updateTunerUI(data.tuner);
+        }
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Imported calibration profile!");
+      } catch (e) {
+        setTunerFeedback("err", `Profile import failed: ${e.message || e}`);
+      } finally {
+        inputEl.value = "";
+      }
+    }
+
+    async function tunerTestSsh(btnEl) {
+      if (btnEl) btnEl.disabled = true;
+      setTunerFeedback("pending", "Testing SSH authentication & probing target LUT file on Pi...");
+      try {
+        const data = await fetchJsonSafe("./api/tuner/test_ssh", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(collectTunerPayload())
+        });
+        if (data.tuner) updateTunerUI(data.tuner);
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "SSH check complete");
+      } catch (e) {
+        setTunerFeedback("err", `SSH test error: ${e.message || e}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    async function tunerPullBaseLut(btnEl) {
+      if (btnEl) btnEl.disabled = true;
+      setTunerFeedback("pending", "Starting background SSH/SCP pull of 144 MB Base LUT from Pi...");
+      try {
+        const start = await fetchJsonSafe("./api/tuner/pull_lut?async_job=1", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...collectTunerPayload(), force_refresh_orig: document.getElementById("chkForceRefreshLut")?.checked || false })
+        });
+        if (!start.ok && !start.started) {
+          setTunerFeedback("err", start.detail || "Could not start Pull job");
+          return;
+        }
+        const finalSnap = await pollTunerBackgroundJob();
+        setTunerFeedback(finalSnap.ok ? "ok" : "err", finalSnap.detail || "Finished");
+      } catch (e) {
+        setTunerFeedback("err", `Pull LUT error: ${e.message || e}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    async function tunerUploadBaseLut(inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      const EXPECTED_BYTES = 150994944;
+      const CHUNK_BYTES = 4 * 1024 * 1024; // 4 MB chunks — 4x under Home Assistant Ingress's 16 MB request limit!
+
+      if (file.size !== EXPECTED_BYTES) {
+        setTunerFeedback(
+          "err",
+          `Invalid file size (${file.size.toLocaleString()} bytes) — lut_lin_tables.3d must be exact 144 MB (150,994,944 bytes).`
+        );
+        inputEl.value = "";
+        return;
+      }
+
+      try {
+        await tunerSaveQuiet();
+        const totalChunks = Math.ceil(file.size / CHUNK_BYTES);
+        let offset = 0;
+        let chunkIdx = 0;
+        let lastData = null;
+
+        while (offset < file.size) {
+          chunkIdx++;
+          const end = Math.min(offset + CHUNK_BYTES, file.size);
+          const slice = file.slice(offset, end);
+          const pct = Math.round((end / file.size) * 100);
+          setTunerFeedback(
+            "pending",
+            `Uploading ${file.name} in 4 MB Ingress-safe chunks: ${(end / (1024 * 1024)).toFixed(0)} / 144 MB (${pct}%, chunk ${chunkIdx}/${totalChunks})...`
+          );
+
+          const qs = new URLSearchParams({
+            offset: String(offset),
+            total: String(file.size),
+            name: file.name
+          });
+          lastData = await fetchJsonSafe(`./api/tuner/upload_base_lut_chunk?${qs.toString()}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/octet-stream" },
+            body: slice
+          });
+          if (!lastData.ok) {
+            setTunerFeedback("err", lastData.detail || `Chunk ${chunkIdx} rejected`);
+            return;
+          }
+          offset = end;
+        }
+
+        if (lastData?.tuner) updateTunerUI(lastData.tuner);
+        setTunerFeedback("ok", lastData?.detail || "Uploaded 144 MB PC Base LUT!");
+      } catch (e) {
+        setTunerFeedback("err", `Upload PC .3d failed: ${e.message || e}`);
+      } finally {
+        inputEl.value = "";
+      }
+    }
+
+    async function tunerCompileAndDeploy(btnEl) {
+      clearTimeout(barPreviewTimer);
+      clearTimeout(huePreviewTimer);
+      setTestModeBadge(false);
+      const payload = collectTunerPayload();
+      if (btnEl) btnEl.disabled = true;
+      setTunerFeedback("pending", `Starting 3-Table 144 MB LUT compilation & SCP deployment to ${payload.pi_ssh_user}@${payload.hyperhdr_host}...`);
+      try {
+        const start = await fetchJsonSafe("./api/tuner/deploy?async_job=1", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!start.ok && !start.started) {
+          setTunerFeedback("err", start.detail || "Could not start Deploy job");
+          return;
+        }
+        const finalSnap = await pollTunerBackgroundJob();
+        setTunerFeedback(finalSnap.ok ? "ok" : "err", finalSnap.detail || "Deploy complete");
+      } catch (e) {
+        setTunerFeedback("err", `Deploy failed: ${e.message || e}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    async function softRebootVrroom(btnEl) {
+      if (btnEl) btnEl.disabled = true;
+      try {
+        const resp = await fetch("./api/vrroom/reboot", { method: "POST" });
+        const data = await resp.json();
+        setFeedback(data.ok ? "ok" : "err", data.detail || "Sent VRROOM soft-reboot");
+      } catch (e) {
+        setFeedback("err", `Soft-reboot request failed: ${e}`);
+      } finally {
+        if (btnEl) setTimeout(() => { btnEl.disabled = false; }, 4000);
+      }
+    }
+
+    async function tunerResetGrabber(btnEl) {
+      if (btnEl) btnEl.disabled = true;
+      setTunerFeedback("pending", "Bouncing HyperHDR V4L2 USB Grabber (OFF -> ON) to resync YUYV stream...");
+      try {
+        const resp = await fetch("./api/tuner/reset_grabber", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(collectTunerPayload())
+        });
+        const data = await resp.json();
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "USB Grabber reset");
+      } catch (e) {
+        setTunerFeedback("err", `Grabber reset failed: ${e}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    function renderTunerAll() {
+      document.querySelectorAll("#oklchTableTabs .table-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tbl === activeTableKey);
+      });
+      renderTableOklchSliders();
+      renderHueList();
+      renderChTabs();
+      renderFaders();
+      drawTunerCurve();
+    }
+
+    initTunerCanvasDrag();
+    renderTunerAll();
+    initWireParticles();
+    buildMatrixButtons();
+    connectWebSocket();
+  </script>
+</body>
+</html>

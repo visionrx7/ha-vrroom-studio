@@ -4,7 +4,7 @@ FROM ${BUILD_FROM}
 WORKDIR /app
 
 # Install OpenSSH client (PTY engine handles Homebrew Dropbear root/alpine password natively!)
-RUN apk add --no-cache openssh-client \
+RUN apk add --no-cache openssh-client sshpass ffmpeg \
     && python3 -m venv /opt/venv
 ENV PATH="/opt/venv/bin:${PATH}"
 

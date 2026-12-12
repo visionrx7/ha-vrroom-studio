@@ -15,7 +15,7 @@ from typing import Any
 
 import aiohttp
 from led_tuner import NonlinearLedTuner
-from fastapi import FastAPI, HTTPException, UploadFile, WebSocket
+from fastapi import FastAPI, HTTPException, Request, UploadFile, WebSocket
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -1154,6 +1154,8 @@ class VRROOMHub:
             diag_evt = self.diag.analyze_transition(key_clean, old_val, val_clean, self.state) if analyze else None
             if key_clean in {"rx0", "rx1", "tx0", "tx1", "audout", "insel", "opmode", "hdr"}:
                 asyncio.create_task(self._fire_ha_event(key_clean, val_clean, diag_evt))
+            if key_clean == "hdr":
+                asyncio.create_task(_maybe_autosync_hyperhdr_hdr(val_clean))
             return diag_evt
         return None
 
@@ -1551,6 +1553,23 @@ class VRROOMHub:
         self.subscribers -= stale
 
 
+async def _maybe_autosync_hyperhdr_hdr(hdr_val: str):
+    try:
+        if not led_tuner.profile.get("auto_sync_hyperhdr_hdr", False):
+            return
+        low = (hdr_val or "").lower()
+        if not low or is_signal_dropped(low):
+            return
+        is_hdr = any(tok in low for tok in ("hdr10", "hlg", "dolby", "dv", "lldv", "st2084", "bt2020", "custom hdr: on")) and "sdr" not in low
+        is_sdr = ("sdr" in low) or (low in {"none", "off", "custom hdr: off"})
+        if is_hdr and not led_tuner.status.get("hdr_tone_mapping"):
+            await led_tuner.set_hyperhdr_hdr_mode(True, reason=f"VRROOM Auto-Sync ({hdr_val})")
+        elif is_sdr and led_tuner.status.get("hdr_tone_mapping"):
+            await led_tuner.set_hyperhdr_hdr_mode(False, reason=f"VRROOM Auto-Sync ({hdr_val})")
+    except Exception as exc:
+        logger.debug("Auto-sync HyperHDR HDR skipped: %s", exc)
+
+
 hub = VRROOMHub(VRROOM_HOST, VRROOM_PORT)
 led_tuner = NonlinearLedTuner(BACKUP_DIR)
 
@@ -1563,7 +1582,7 @@ async def lifespan(app: FastAPI):
         t.cancel()
 
 
-app = FastAPI(title="VRROOM Studio", version="2.0.0", lifespan=lifespan)
+app = FastAPI(title="VRROOM Studio", version="2.0.6", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory="/app/static"), name="static")
 
 
@@ -1578,7 +1597,7 @@ async def serve_index():
 @app.get("/api/state")
 async def get_state():
     return {
-        "version": "2.0.0",
+        "version": "2.0.6",
         "connected": hub.connected,
         "host": hub.host,
         "port": hub.port,
@@ -1800,6 +1819,22 @@ async def save_tuner_profile(payload: dict[str, Any]):
     return {"ok": True, "tuner": led_tuner.get_public_state()}
 
 
+@app.get("/api/tuner/export_profile")
+async def export_tuner_profile():
+    data = led_tuner.export_calibration_data()
+    dev = re.sub(r"[^a-zA-Z0-9_-]+", "_", str(data.get("hyperhdr_name", "pi3b"))).strip("_").lower() or "pi3b"
+    return JSONResponse(
+        content=data,
+        headers={"Content-Disposition": f'attachment; filename="vrroom_color_profile_{dev}.json"'},
+    )
+
+
+@app.post("/api/tuner/import_profile")
+async def import_tuner_profile(payload: dict[str, Any]):
+    res = led_tuner.import_calibration_data(payload)
+    return {**res, "tuner": led_tuner.get_public_state()}
+
+
 @app.post("/api/tuner/test_rpc")
 async def test_tuner_rpc(payload: dict[str, Any]):
     led_tuner.save_profile(payload)
@@ -1874,6 +1909,147 @@ async def serve_castable_swatch(hex_color: str):
     )
     return HTMLResponse(html)
 
+@app.post("/api/tuner/hdr_mode")
+async def tuner_set_hdr_mode(payload: dict[str, Any]):
+    if "profile" in payload and isinstance(payload["profile"], dict):
+        led_tuner.save_profile(payload["profile"])
+    enabled = bool(payload.get("enabled", False))
+    res = await led_tuner.set_hyperhdr_hdr_mode(enabled, reason="UI Toggle")
+    return {**res, "tuner": led_tuner.get_public_state()}
+
+
+@app.post("/api/tuner/vrroom_hdr_force")
+async def tuner_vrroom_hdr_force(payload: dict[str, Any]):
+    force_on = bool(payload.get("enabled", False))
+    cmd = "set hdrcustom on" if force_on else "set hdrcustom off"
+    ok, detail = await hub.send_command(cmd)
+    return {
+        "ok": ok,
+        "enabled": force_on,
+        "detail": f"Sent '{cmd}' to VRROOM ({detail})" if ok else f"VRROOM command failed: {detail}",
+    }
+
+
+@app.get("/api/tuner/patterns")
+async def tuner_list_patterns():
+    return {"ok": True, "patterns": led_tuner.list_test_patterns()}
+
+
+@app.post("/api/tuner/patterns/upload")
+async def tuner_upload_pattern(file: UploadFile):
+    res = await led_tuner.save_uploaded_pattern(file)
+    return {**res, "tuner": led_tuner.get_public_state()}
+
+
+@app.delete("/api/tuner/patterns/{name}")
+async def tuner_delete_pattern(name: str):
+    res = led_tuner.delete_test_pattern(name)
+    return {**res, "tuner": led_tuner.get_public_state()}
+
+
+@app.get("/api/tuner/patterns/file/{name}")
+async def tuner_serve_pattern_file(name: str):
+    clean = led_tuner._sanitize_pattern_name(name)
+    target = led_tuner.patterns_dir / clean
+    if not target.exists():
+        return JSONResponse(status_code=404, content={"ok": False, "detail": "Pattern not found"})
+    mime_map = {
+        ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+        ".webp": "image/webp", ".gif": "image/gif", ".bmp": "image/bmp",
+        ".avif": "image/avif", ".mp4": "video/mp4", ".webm": "video/webm", ".mkv": "video/x-matroska",
+    }
+    return FileResponse(str(target), media_type=mime_map.get(target.suffix.lower(), "application/octet-stream"), filename=clean)
+
+
+@app.get("/api/tuner/patterns/hdr10/{name}")
+async def tuner_serve_hdr10_mp4(name: str):
+    clean = led_tuner._sanitize_pattern_name(name)
+    target = led_tuner.patterns_dir / "hdr10" / clean
+    if not target.exists():
+        return JSONResponse(status_code=404, content={"ok": False, "detail": "HDR10 MP4 not built yet"})
+    return FileResponse(str(target), media_type="video/mp4", filename=clean)
+
+
+@app.post("/api/tuner/patterns/build_hdr10")
+async def tuner_build_hdr10_pattern(payload: dict[str, Any]):
+    name = str(payload.get("name", "builtin_spectrum_gradient.png"))
+    nits = int(payload.get("paper_white_nits", led_tuner.profile.get("hdr_paper_white_nits", 203)))
+    led_tuner.save_profile({"hdr_paper_white_nits": nits})
+    res = await led_tuner.encode_hdr10_mp4(name, paper_white_nits=nits)
+    return {**res, "tuner": led_tuner.get_public_state()}
+
+
+@app.post("/api/tuner/patterns/preview_leds")
+async def tuner_preview_pattern_leds(payload: dict[str, Any]):
+    led_tuner.save_profile(payload)
+    name = str(payload.get("pattern_name", "builtin_spectrum_gradient.png"))
+    apply_trim = bool(payload.get("preview_table_trim", True))
+    res = await led_tuner.preview_custom_pattern_on_leds(name, apply_table_trim=apply_trim)
+    return {**res, "tuner": led_tuner.get_public_state()}
+
+
+@app.get("/api/tuner/pattern_viewer", response_class=HTMLResponse)
+async def serve_fullscreen_pattern_viewer(name: str = "builtin_spectrum_gradient.png", mode: str = "sdr"):
+    clean = led_tuner._sanitize_pattern_name(name)
+    stem = Path(clean).stem
+    hdr_name = f"{stem}_hdr10.mp4"
+    has_hdr = (led_tuner.patterns_dir / "hdr10" / hdr_name).exists()
+    is_vid = Path(clean).suffix.lower() in {".mp4", ".webm", ".mkv"}
+    use_hdr_vid = (mode.lower() == "hdr10" and has_hdr)
+    src_url = f"./patterns/hdr10/{hdr_name}" if use_hdr_vid else f"./patterns/file/{clean}"
+    show_video_tag = use_hdr_vid or is_vid
+
+    viewer_html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>VRROOM Reference Test Pattern ({clean})</title>
+  <style>
+    * {{ box-sizing: border-box; }}
+    body {{ margin: 0; width: 100vw; height: 100vh; background: #000; color: #f8fafc; font-family: system-ui, monospace; overflow: hidden; display: flex; align-items: center; justify-content: center; }}
+    img, video {{ width: 100vw; height: 100vh; object-fit: contain; display: block; background: #000; }}
+    #hud {{ position: fixed; bottom: 12px; right: 14px; background: rgba(6, 10, 20, 0.82); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 8px; padding: 8px 12px; font-size: 12px; display: flex; gap: 10px; align-items: center; z-index: 20; backdrop-filter: blur(6px); transition: opacity 0.3s; }}
+    body.hide-hud #hud {{ opacity: 0; pointer-events: none; }}
+    .badge {{ padding: 2px 7px; border-radius: 999px; font-weight: 700; font-size: 11px; }}
+    .hdr-ok {{ background: rgba(34, 197, 94, 0.25); color: #86efac; border: 1px solid #22c55e; }}
+    .sdr-warn {{ background: rgba(245, 158, 11, 0.22); color: #fcd34d; border: 1px solid #f59e0b; }}
+    button {{ background: #0284c7; color: #fff; border: none; border-radius: 5px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer; }}
+    button.sec {{ background: #334155; }}
+  </style>
+</head>
+<body ondblclick="document.documentElement.requestFullscreen?.()">
+  {"<video id='patVid' src='" + src_url + "' autoplay loop muted playsinline></video>" if show_video_tag else "<img id='patImg' src='" + src_url + "' alt='Test Pattern' />"}
+  <div id="hud">
+    <span>Pattern: <strong>{clean}</strong> ({"10-bit BT.2020 PQ HDR10 Video" if use_hdr_vid else "SDR / Native Source"})</span>
+    <span id="drBadge" class="badge sdr-warn">Checking Display HDR...</span>
+    <button onclick="document.documentElement.requestFullscreen?.()">Fullscreen (F11)</button>
+    <button class="sec" onclick="document.body.classList.add('hide-hud')" title="Press H or move mouse to top-left to restore">Hide HUD (H)</button>
+  </div>
+  <script>
+    function checkHdrDisplay() {{
+      const isHdr = window.matchMedia && window.matchMedia('(dynamic-range: high)').matches;
+      const isRec2020 = window.matchMedia && window.matchMedia('(color-gamut: rec2020)').matches;
+      const isP3 = window.matchMedia && window.matchMedia('(color-gamut: p3)').matches;
+      const b = document.getElementById('drBadge');
+      if (isHdr) {{
+        b.className = 'badge hdr-ok';
+        b.textContent = 'Display Link: HDR HIGH (' + (isRec2020 ? 'Rec.2020' : isP3 ? 'P3' : 'HDR10') + ')';
+      }} else {{
+        b.className = 'badge sdr-warn';
+        b.textContent = 'Display Link: SDR (Win+Alt+B on PC for HDMI HDR)';
+      }}
+    }}
+    checkHdrDisplay();
+    setInterval(checkHdrDisplay, 2000);
+    window.addEventListener('keydown', (e) => {{
+      if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hide-hud');
+      if (e.key === 'f' || e.key === 'F') document.documentElement.requestFullscreen?.();
+    }});
+  </script>
+</body>
+</html>"""
+    return HTMLResponse(viewer_html)
+
 
 @app.post("/api/tuner/clear")
 async def tuner_clear_override(payload: dict[str, Any] | None = None):
@@ -1887,11 +2063,48 @@ async def tuner_clear_override(payload: dict[str, Any] | None = None):
         return JSONResponse(status_code=502, content={"ok": False, "detail": str(exc)})
 
 
+@app.get("/api/tuner/ssh_pubkey")
+async def tuner_get_ssh_pubkey():
+    return led_tuner.get_or_create_ssh_pubkey()
+
+
+@app.post("/api/tuner/test_ssh")
+async def tuner_test_pi_ssh(payload: dict[str, Any]):
+    led_tuner.save_profile(payload)
+    res = await led_tuner.test_pi_ssh()
+    return {**res, "tuner": led_tuner.get_public_state()}
+
+
+@app.get("/api/tuner/job")
+async def tuner_job_status():
+    return led_tuner.get_job_snapshot()
+
+
 @app.post("/api/tuner/pull_lut")
-async def tuner_pull_lut(payload: dict[str, Any]):
+async def tuner_pull_lut(payload: dict[str, Any], async_job: int = 0):
     led_tuner.save_profile(payload)
     force_ref = bool(payload.get("force_refresh_orig", False))
+    if async_job:
+        return led_tuner.start_background_job("pull", led_tuner.pull_base_lut_from_pi(force_refresh_orig=force_ref))
     res = await led_tuner.pull_base_lut_from_pi(force_refresh_orig=force_ref)
+    return {**res, "tuner": led_tuner.get_public_state()}
+
+
+@app.post("/api/tuner/upload_base_lut_chunk")
+async def tuner_upload_base_lut_chunk(
+    request: Request,
+    offset: int = 0,
+    total: int = 150994944,
+    name: str = "lut_lin_tables.3d",
+):
+    body = await request.body()
+    res = await led_tuner.append_uploaded_base_lut_chunk(body, offset=offset, total_size=total, filename=name)
+    return {**res, "tuner": led_tuner.get_public_state()}
+
+
+@app.post("/api/tuner/upload_base_lut")
+async def tuner_upload_base_lut(file: UploadFile):
+    res = await led_tuner.import_uploaded_base_lut(file)
     return {**res, "tuner": led_tuner.get_public_state()}
 
 
@@ -1903,8 +2116,10 @@ async def tuner_compile_only(payload: dict[str, Any]):
 
 
 @app.post("/api/tuner/deploy")
-async def tuner_compile_and_deploy(payload: dict[str, Any]):
+async def tuner_compile_and_deploy(payload: dict[str, Any], async_job: int = 0):
     led_tuner.save_profile(payload)
+    if async_job:
+        return led_tuner.start_background_job("deploy", led_tuner.compile_and_deploy_to_pi())
     res = await led_tuner.compile_and_deploy_to_pi()
     return {**res, "tuner": led_tuner.get_public_state()}
 
@@ -1993,7 +2208,7 @@ async def websocket_endpoint(ws: WebSocket):
     await ws.send_json(
         {
             "type": "init",
-            "version": "2.0.0",
+            "version": "2.0.6",
             "connected": hub.connected,
             "host": hub.host,
             "inputs": INPUT_LABELS,

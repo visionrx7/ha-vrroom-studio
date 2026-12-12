@@ -1,0 +1,68 @@
+configuration:
+  vrroom_host:
+    name: VRROOM IP Address / Hostname
+    description: Local IPv4 address of your HDFury VRROOM.
+  vrroom_tcp_port:
+    name: VRROOM Raw TCP Port
+    description: Persistent ASCII command & interrupt socket port (default 2222).
+  lg_tv_host:
+    name: Rooted LG C4 IP Address (Can Also Set in Web UI)
+    description: Local IPv4 address of your rooted LG C4 OLED.
+  lg_ssh_port:
+    name: Rooted LG C4 SSH Port
+    description: Homebrew Channel SSH server port on your LG C4 (default 22).
+  lg_ssh_password:
+    name: Rooted LG C4 SSH Password
+    description: Homebrew Channel root SSH password (default is alpine).
+  hyperhdr:
+    name: HyperHDR System & SSH Credentials
+    description: Device name, IP address, LUT path preset, and SSH login credentials for your HyperHDR host (e.g., Raspberry Pi 3B + RP2040). Syncs automatically with the Nonlinear Color Training tab.
+    fields:
+      name:
+        name: HyperHDR Device / Host Name
+        description: Friendly label displayed in the Nonlinear Color Training header and buttons (e.g., Pi 3B, Shelf Pi 3B + RP2040).
+      host:
+        name: HyperHDR IP Address / Hostname
+        description: Local IPv4 address or hostname of your HyperHDR Raspberry Pi (e.g., 192.168.1.145).
+      rpc_port:
+        name: HyperHDR Web / JSON-RPC Port
+        description: HyperHDR HTTP & JSON-RPC port (default 8090).
+      service_mode:
+        name: HyperHDR Service & LUT Directory Preset
+        description: Select trixie_root (/root/.config/HyperHDR), trixie_user (/home/<user>/.config/HyperHDR), root (/root/.hyperhdr), user (/home/<user>/.hyperhdr), or custom.
+      lut_path:
+        name: Custom Remote LUT Path (Optional)
+        description: Full path to lut_lin_tables.3d when Service & LUT Directory Preset is set to custom.
+      ssh_port:
+        name: HyperHDR SSH Port
+        description: SSH port on your HyperHDR Pi for SCP LUT backups and deployments (default 22).
+      ssh_user:
+        name: HyperHDR SSH Login Username
+        description: SSH username on your HyperHDR Pi (e.g., root or pi with sudo).
+      ssh_password:
+        name: HyperHDR SSH Login Password
+        description: SSH password for your HyperHDR Pi (supports !secret in YAML mode).
+  enable_ip_interrupt:
+    name: Enable Instant IP Interrupts
+    description: Sends 'set ipinterrupt on' upon connection.
+  enable_mqtt_discovery:
+    name: Enable MQTT Auto-Discovery
+    description: Exposes VRROOM & LG C4 eARC/SIMPLINK switches natively in Home Assistant.
+  auto_earc_guard:
+    name: Enable Auto LG C4 + VRROOM Guard
+    description: Automatically locks down VRROOM TX0 audio + LG C4 eARC/SIMPLINK when RX0–RX3 streams.
+  poll_interval_sec:
+    name: Background Telemetry Sync Interval (Seconds)
+    description: Fallback refresh cadence for status registers.
+  input_0_name:
+    name: Input 0 Friendly Label
+    description: Display label for RX0.
+  input_1_name:
+    name: Input 1 Friendly Label
+    description: Display label for RX1.
+  input_2_name:
+    name: Input 2 Friendly Label
+    description: Display label for RX2.
+  input_3_name:
+    name: Input 3 Friendly Label
+    description: Display label for RX3.

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VRROOM Studio v2.0.0</title>
+  <title>VRROOM Studio v2.0.6</title>
   <style>
     :root {
       --bg: #080d1a;
@@ -532,6 +532,68 @@
       text-shadow: 0 1px 3px #000;
       border: 1px solid rgba(255,255,255,0.14);
     }
+
+    .silent-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      cursor: pointer;
+      user-select: none;
+    }
+    .silent-pill.silent-active {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+    .hdr-mode-btn {
+      padding: 4px 10px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .hdr-mode-btn.hdr-on {
+      background: rgba(168, 85, 247, 0.25);
+      border-color: #c084fc;
+      color: #f3e8ff;
+    }
+    .hdr-mode-btn.hdr-off {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+    }
+    .pattern-studio-box {
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(9, 14, 26, 0.95));
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px;
+    }
+    .pattern-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pattern-thumb {
+      width: 96px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #000;
+      flex-shrink: 0;
+    }
+
     .diode-cfg-box {
       margin-top: 12px;
       padding: 12px;
@@ -598,7 +660,7 @@
 <body>
   <header>
     <div class="brand">
-      <h1>VRROOM Studio <span style="font-size:0.75rem;color:var(--accent);font-weight:600;">v2.0.0</span></h1>
+      <h1>VRROOM Studio <span style="font-size:0.75rem;color:var(--accent);font-weight:600;">v2.0.6</span></h1>
       <div class="nav-tabs">
         <button class="nav-tab active" onclick="switchMainView('matrix', this)">HDMI Matrix & Guard</button>
         <button class="nav-tab" onclick="switchMainView('tuner', this)">Nonlinear Color Training</button>
@@ -987,49 +1049,63 @@
       <section class="card col-12">
         <div class="sec-head">
           <div>
-            <h2>Nonlinear Color Training & 3D LUT Studio (HyperHDR @ Pi Zero W)</h2>
+            <h2>Nonlinear Color Training &amp; 3D LUT Studio (HyperHDR @ <span id="tnHeaderDeviceName">Pi 3B</span>)</h2>
             <div style="font-size:0.8rem;color:var(--muted);margin-top:3px;">
-              Stage 1: Calibrate each emitter's 5-bar perceptual dimming curve (100% → 75% → 50% → 25% → 0% black floor). Stage 2: Balance White & every 30° Hue. Stage 3: Compile & push <code>lut_lin_tables.3d</code> to <code>192.168.2.145</code>.
+              Stage 1: Calibrate each emitter's 5-bar perceptual dimming curve (100% → 75% → 50% → 25% → 0% black floor). Stage 2: Balance White &amp; every 30° Hue. Stage 3: Compile &amp; push <code>lut_lin_tables.3d</code> to <code id="tnHeaderHostCode">192.168.1.145</code>.
             </div>
           </div>
           <div class="toolbar">
-            <button class="primary" onclick="tunerTestRpc(this)">Connect HyperHDR (8090)</button>
+            <button class="primary" onclick="tunerTestRpc(this)">Connect HyperHDR (<span id="tnBtnRpcPort">8090</span>)</button>
+            <button onclick="tunerTestSsh(this)" title="Verifies SSH login, sudo access, and exact LUT byte size on your HyperHDR host">Test SSH</button>
             <button onclick="tunerResetGrabber(this)" title="Toggles V4L2 USB Grabber OFF -> ON to clear green/purple YUYV byte-slip!">Reset USB Grabber</button>
             <button onclick="openCastSwatchWindow()">Pop Out Swatch Tab (Chrome Cast)</button>
+            <label class="silent-pill" id="lblAutoPushPill" title="Uncheck this to edit 30° hues, faders, curves & OKLCH sliders silently while watching your own HDMI custom image or HDR movie!"><input type="checkbox" id="chkAutoPushSwatch" checked onchange="onAutoPushToggle()" /> Auto-Push Swatch to LEDs</label>
             <button id="btnStopTestTop" class="danger" onclick="tunerClearOverride(this)">■ Stop Test Frames (Live HDMI)</button>
-            <button class="purple" onclick="tunerCompileAndDeploy(this)">Compile & Push 3-Table LUT to Pi</button>
+            <button class="purple" onclick="tunerCompileAndDeploy(this)">Compile &amp; Push 3-Table LUT to <span id="tnBtnDeployName">Pi 3B</span></button>
             <button onclick="window.open('./api/tuner/download_lut', '_blank')">Download .3d File</button>
+            <button onclick="window.open('./api/tuner/export_profile', '_blank')" title="Save all 5-bar curves, 30° swatches & OKLCH trims to a tiny JSON file on your PC">Export Profile (.json)</button>
+            <button onclick="document.getElementById('fileImportProfileJson').click()" title="Restore a saved calibration profile JSON">Import Profile (.json)</button>
+            <input type="file" id="fileImportProfileJson" accept=".json,application/json" style="display:none;" onchange="tunerImportProfileJson(this)" />
           </div>
         </div>
 
         <div class="tuner-conn-grid">
           <div class="lg-field">
-            <span>Pi Zero W Host / IP</span>
-            <input type="text" id="tnHost" value="192.168.2.145" />
+            <span>HyperHDR Device Name (Syncs w/ Config)</span>
+            <input type="text" id="tnName" value="Pi 3B" placeholder="e.g. Pi 3B" oninput="syncTunerHeaderLabels()" onchange="tunerSaveQuiet()" />
+          </div>
+          <div class="lg-field">
+            <span>HyperHDR Host / IP</span>
+            <input type="text" id="tnHost" value="192.168.1.145" oninput="syncTunerHeaderLabels()" onchange="tunerSaveQuiet()" />
           </div>
           <div class="lg-field">
             <span>HyperHDR JSON-RPC Port</span>
-            <input type="number" id="tnRpcPort" value="8090" />
+            <input type="number" id="tnRpcPort" value="8090" oninput="syncTunerHeaderLabels()" onchange="tunerSaveQuiet()" />
           </div>
           <div class="lg-field">
-            <span>HyperHDR Service & LUT Location</span>
+            <span>HyperHDR Service &amp; LUT Location</span>
             <select id="tnServiceMode" onchange="onServiceModeChange()">
-              <option value="root">Root GPIO WS2812 (/root/.hyperhdr)</option>
-              <option value="user">Standard User (/home/user/.hyperhdr)</option>
+              <option value="trixie_root">Trixie v22 Root (/root/.config/HyperHDR)</option>
+              <option value="trixie_user">Trixie v22 User (/home/user/.config/HyperHDR)</option>
+              <option value="root">Legacy Root GPIO (/root/.hyperhdr)</option>
+              <option value="user">Legacy User (/home/user/.hyperhdr)</option>
               <option value="custom">Custom LUT Path</option>
             </select>
           </div>
           <div class="lg-field" id="tnCustomPathWrap" style="display:none;">
             <span>Custom Remote LUT Path</span>
-            <input type="text" id="tnLutPath" value="/root/.hyperhdr/lut_lin_tables.3d" onchange="tunerSaveQuiet()" />
+            <input type="text" id="tnLutPath" value="/root/.config/HyperHDR/lut_lin_tables.3d" onchange="onServiceModeChange()" />
           </div>
           <div class="lg-field">
-            <span>Pi SSH Login User (<code>root</code> or <code>pi</code> w/ sudo)</span>
-            <input type="text" id="tnSshUser" value="root" onchange="onServiceModeChange()" />
+            <span>SSH Login User (<code>root</code> or <code>pi</code> w/ sudo)</span>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="tnSshUser" value="root" style="flex:2;" onchange="onServiceModeChange()" />
+              <input type="number" id="tnSshPort" value="22" style="flex:1;min-width:62px;" title="SSH Port (default 22)" onchange="tunerSaveQuiet()" />
+            </div>
           </div>
           <div class="lg-field">
-            <span>Pi SSH Password</span>
-            <input type="password" id="tnSshPass" placeholder="Pi SSH password" />
+            <span>SSH Password <strong id="tnPassSavedBadge" style="color:#86efac;font-size:0.68rem;margin-left:4px;"></strong></span>
+            <input type="password" id="tnSshPass" placeholder="SSH password (or set in HA Config)" onchange="tunerSaveQuiet()" />
           </div>
           <div class="lg-field">
             <span>HDR Boost (<span id="tnBoostVal">1.00</span>x — use 1.00x w/ PC LUT)</span>
@@ -1037,10 +1113,14 @@
           </div>
           <div class="lg-field">
             <span style="display:flex;justify-content:space-between;align-items:center;">
-              <span>Base Grabber LUT</span>
+              <span>Base Grabber LUT <strong id="tnBaseLutBadge" style="color:#86efac;font-size:0.68rem;margin-left:4px;"></strong></span>
               <label style="font-size:0.68rem;cursor:pointer;" title="Check this after dropping a freshly calibrated PC lut_lin_tables.3d onto the Pi!"><input type="checkbox" id="chkForceRefreshLut" /> Overwrite Backup</label>
             </span>
-            <button onclick="tunerPullBaseLut(this)">Pull Base LUT from Pi</button>
+            <div style="display:flex;gap:6px;">
+              <button style="flex:1;" onclick="tunerPullBaseLut(this)">Pull from Pi</button>
+              <button style="flex:1;" onclick="document.getElementById('fileUploadBaseLut').click()" title="Upload your 144 MB PC-calibrated lut_lin_tables.3d directly in 4 MB Ingress-safe chunks">Upload PC .3d</button>
+              <input type="file" id="fileUploadBaseLut" accept=".3d" style="display:none;" onchange="tunerUploadBaseLut(this)" />
+            </div>
           </div>
         </div>
 
@@ -1049,11 +1129,17 @@
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
             <div>
               <strong style="color:var(--accent);font-size:0.82rem;text-transform:uppercase;letter-spacing:0.04em;">Per-Table Perceptual OKLCH Trim (Independent Correction for All 3 HyperHDR LUT Blocks)</strong>
-              <span id="tnResolvedTargetBadge" style="margin-left:8px;font-family:var(--mono);font-size:0.73rem;color:#86efac;">Target: /root/.hyperhdr/lut_lin_tables.3d (hyperhdr@root)</span>
+              <span id="tnResolvedTargetBadge" style="margin-left:8px;font-family:var(--mono);font-size:0.73rem;color:#86efac;">Target: /root/.config/HyperHDR/lut_lin_tables.3d (hyperhdr@root)</span>
             </div>
-            <div style="display:flex;align-items:center;gap:10px;">
-              <label style="font-size:0.74rem;cursor:pointer;" title="Applies the active table's OKLCH trim to live swatch previews on your wall">
-                <input type="checkbox" id="chkPreviewTableTrim" checked onchange="if(testOutputMode==='swatch')tunerPreviewCurrentHue();updateMixerReadout();" /> Preview Table Trim on Wall
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+              <button id="btnHyperHdrToneMap" class="hdr-mode-btn hdr-off" onclick="toggleHyperHdrMode(this)" title="Toggles HyperHDR HDRTONEMAPPING component ON (reads LUT Table 1/0) vs OFF (reads SDR LUT Table 2)">
+                HyperHDR LUT Active: SDR (Table 2)
+              </button>
+              <label style="font-size:0.73rem;cursor:pointer;" title="Automatically toggles HyperHDR HDRTONEMAPPING ON when VRROOM detects HDR10/HLG/Dolby Vision on HDMI, and OFF on SDR!">
+                <input type="checkbox" id="chkAutoSyncHdr" onchange="tunerSaveQuiet()" /> Auto-Sync HDR w/ VRROOM
+              </label>
+              <label style="font-size:0.73rem;cursor:pointer;" title="Applies the active table's OKLCH trim to manual swatch/pattern simulations">
+                <input type="checkbox" id="chkPreviewTableTrim" checked onchange="if(testOutputMode==='swatch')tunerPreviewCurrentHue();else if(testOutputMode==='pattern')tunerPreviewPatternOnLeds();updateMixerReadout();" /> Preview Trim
               </label>
               <button style="padding:3px 9px;font-size:0.72rem;" onclick="resetCurrentTableOklch()">Reset This Table</button>
             </div>
@@ -1085,8 +1171,49 @@
           </div>
         </div>
 
+        <!-- CUSTOM SDR & TRUE HDR10 TEST PATTERN STUDIO -->
+        <div class="pattern-studio-box">
+          <div class="pattern-row" style="margin-bottom:8px;">
+            <div>
+              <strong style="color:var(--accent);font-size:0.81rem;text-transform:uppercase;letter-spacing:0.04em;">Custom SDR &amp; True HDR10 Test Pattern Studio</strong>
+              <span id="lblSilentStatusHint" style="margin-left:8px;font-size:0.73rem;color:var(--muted);">Upload custom gradients or encode 10-bit BT.2020 PQ HDR10 loops for Shield (VLC/Kodi/Cast File) &amp; PC HDMI.</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <button style="padding:4px 10px;font-size:0.73rem;" onclick="enableSilentLiveHdmiMode()" title="Unchecks Auto-Push Swatch & clears any HyperHDR override so you can calibrate live against your HDMI image">Use Live HDMI Only (Silent Edit)</button>
+              <button style="padding:4px 9px;font-size:0.72rem;" onclick="setVrroomHdrCustom(true)" title="Forces VRROOM Custom HDR10 InfoFrame ON (set hdrcustom on)">Force VRROOM HDR10 ON</button>
+              <button style="padding:4px 9px;font-size:0.72rem;" onclick="setVrroomHdrCustom(false)" title="Restores normal VRROOM HDR passthrough (set hdrcustom off)">VRROOM HDR Auto</button>
+            </div>
+          </div>
+
+          <div class="pattern-row">
+            <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:270px;">
+              <img id="imgPatternThumb" class="pattern-thumb" src="./api/tuner/patterns/file/builtin_spectrum_gradient.png" alt="Pattern preview" />
+              <div style="flex:1;min-width:180px;">
+                <select id="selTestPattern" style="width:100%;padding:6px 8px;font-size:0.79rem;margin-bottom:5px;" onchange="onSelectTestPattern()"></select>
+                <div id="lblPatternShareInfo" style="font-family:var(--mono);font-size:0.69rem;color:#94a3b8;word-break:break-all;">
+                  SMB Share: \\homeassistant\share\vrroom_test_patterns
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <button style="padding:5px 10px;font-size:0.74rem;" onclick="document.getElementById('fileUploadCustomPattern').click()">+ Upload Pattern</button>
+              <input type="file" id="fileUploadCustomPattern" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.mp4,.webm,.mkv" style="display:none;" onchange="tunerUploadCustomPattern(this)" />
+              <button style="padding:5px 10px;font-size:0.74rem;" onclick="openPatternViewer('sdr')" title="Opens fullscreen pattern viewer (use on PC HDMI -> VRROOM)">Open SDR Tab</button>
+              <label style="font-size:0.71rem;color:var(--muted);display:inline-flex;align-items:center;gap:4px;" title="ITU-R BT.2408 SDR-in-HDR reference diffuse white = 203 nits">
+                Nits <input type="number" id="inpHdrNits" min="80" max="600" step="10" value="203" style="width:56px;padding:4px 5px;font-size:0.74rem;" />
+              </label>
+              <button class="purple" style="padding:5px 10px;font-size:0.74rem;" onclick="buildAndOpenHdr10Pattern(this)" title="Encodes a real 10-bit HEVC Main10 BT.2020 ST.2084 PQ HDR10 MP4 for NVIDIA Shield (VLC/Kodi/Cast File) & PC HDMI">Build True HDR10 (.mp4)</button>
+              <button id="btnDownloadHdr10Mp4" style="padding:5px 10px;font-size:0.74rem;display:none;" onclick="downloadCurrentHdr10Mp4()" title="Download 10-bit HDR10 MP4 (Cast file in Chrome or play on Shield/PC)">Download HDR10 .mp4</button>
+              <button id="btnCopyHdr10Url" style="padding:5px 10px;font-size:0.74rem;display:none;" onclick="copyCurrentHdr10LanUrl()" title="Copy direct LAN stream URL for VLC / Kodi Network Stream on NVIDIA Shield">Copy Shield Stream URL</button>
+              <button class="primary" style="padding:5px 10px;font-size:0.74rem;" onclick="tunerPreviewPatternOnLeds(this)" title="Simulates this pattern through your live curves & active Table OKLCH cube directly on HyperHDR's LEDs!">Simulate on LEDs</button>
+              <button id="btnDeleteCustomPattern" class="danger" style="padding:5px 8px;font-size:0.73rem;display:none;" onclick="deleteSelectedCustomPattern()">Delete</button>
+            </div>
+          </div>
+        </div>
+
         <div id="tunerFeedbackBar" class="lg-feedback">
-          Ready — Select Root (/root/.hyperhdr) or User mode and click "Connect HyperHDR (8090)" to verify live JSON-RPC control of your WS2812 strip at 192.168.2.145.
+          Ready — Configure your HyperHDR host in the Home Assistant Configuration tab or below, then click "Connect HyperHDR" or "Test SSH".
         </div>
 
         <div class="tuner-workspace">
@@ -1910,7 +2037,7 @@
       const topBtn = document.getElementById("btnStopTestTop");
       if (topBtn) {
         topBtn.textContent = mode
-          ? `■ STOP TEST FRAMES (${mode === '5bar' ? '5-Bar Active' : 'Swatch Active'} — Esc)`
+          ? `■ STOP TEST FRAMES (${mode === '5bar' ? '5-Bar Active' : mode === 'pattern' ? 'Pattern Sim Active' : 'Swatch Active'} — Esc)`
           : "■ Stop Test Frames (Live HDMI)";
       }
     }
@@ -2094,13 +2221,22 @@
       const mode = document.getElementById("tnServiceMode").value;
       const user = document.getElementById("tnSshUser").value.trim() || "pi";
       document.getElementById("tnCustomPathWrap").style.display = mode === "custom" ? "flex" : "none";
-      let targetPath = "/root/.hyperhdr/lut_lin_tables.3d";
+      let targetPath = "/root/.config/HyperHDR/lut_lin_tables.3d";
       let svcUnit = "hyperhdr@root";
-      if (mode === "user") {
+      if (mode === "trixie_root") {
+        targetPath = "/root/.config/HyperHDR/lut_lin_tables.3d";
+        svcUnit = "hyperhdr@root";
+      } else if (mode === "trixie_user") {
+        targetPath = user === "root" ? "/root/.config/HyperHDR/lut_lin_tables.3d" : `/home/${user}/.config/HyperHDR/lut_lin_tables.3d`;
+        svcUnit = `hyperhdr@${user}`;
+      } else if (mode === "root") {
+        targetPath = "/root/.hyperhdr/lut_lin_tables.3d";
+        svcUnit = "hyperhdr@root";
+      } else if (mode === "user") {
         targetPath = user === "root" ? "/root/.hyperhdr/lut_lin_tables.3d" : `/home/${user}/.hyperhdr/lut_lin_tables.3d`;
         svcUnit = `hyperhdr@${user}`;
       } else if (mode === "custom") {
-        targetPath = document.getElementById("tnLutPath").value.trim() || "/root/.hyperhdr/lut_lin_tables.3d";
+        targetPath = document.getElementById("tnLutPath").value.trim() || "/root/.config/HyperHDR/lut_lin_tables.3d";
         svcUnit = targetPath.startsWith("/root/") ? "hyperhdr@root" : `hyperhdr@${user}`;
       }
       const badge = document.getElementById("tnResolvedTargetBadge");
@@ -2142,8 +2278,13 @@
       renderTableOklchSliders();
       updateMixerReadout();
       if (document.getElementById("chkPreviewTableTrim")?.checked) {
-        clearTimeout(huePreviewTimer);
-        huePreviewTimer = setTimeout(() => armAndSendSwatch(), 55);
+        if (testOutputMode === "pattern") {
+          clearTimeout(huePreviewTimer);
+          huePreviewTimer = setTimeout(() => tunerPreviewPatternOnLeds(), 90);
+        } else if (isAutoPushSwatchEnabled() || testOutputMode === "swatch") {
+          clearTimeout(huePreviewTimer);
+          huePreviewTimer = setTimeout(() => armAndSendSwatch(), 55);
+        }
       }
     }
 
@@ -2174,8 +2315,13 @@
       tunerSwatchOklch[selHueId] = { l, c, h };
       renderSwatchOklchSliders();
       updateMixerReadout();
-      clearTimeout(huePreviewTimer);
-      huePreviewTimer = setTimeout(() => armAndSendSwatch(), 55);
+      if (testOutputMode === "pattern") {
+        clearTimeout(huePreviewTimer);
+        huePreviewTimer = setTimeout(() => tunerPreviewPatternOnLeds(), 90);
+      } else if (isAutoPushSwatchEnabled() || testOutputMode === "swatch") {
+        clearTimeout(huePreviewTimer);
+        huePreviewTimer = setTimeout(() => armAndSendSwatch(), 55);
+      }
     }
 
     function resetSelectedSwatchOklch() {
@@ -2186,14 +2332,34 @@
       tunerSaveQuiet();
     }
 
+    function syncTunerHeaderLabels() {
+      const devName = (document.getElementById("tnName")?.value || "").trim() || "Pi 3B";
+      const host = (document.getElementById("tnHost")?.value || "").trim() || "192.168.1.145";
+      const rpcPort = (document.getElementById("tnRpcPort")?.value || "").trim() || "8090";
+
+      const hdrNameEl = document.getElementById("tnHeaderDeviceName");
+      if (hdrNameEl) hdrNameEl.textContent = devName;
+      const hdrHostEl = document.getElementById("tnHeaderHostCode");
+      if (hdrHostEl) hdrHostEl.textContent = `${host}:${rpcPort}`;
+      const btnPortEl = document.getElementById("tnBtnRpcPort");
+      if (btnPortEl) btnPortEl.textContent = rpcPort;
+      const btnDeployEl = document.getElementById("tnBtnDeployName");
+      if (btnDeployEl) btnDeployEl.textContent = devName;
+    }
+
     function collectTunerPayload() {
       const payload = {
+        hyperhdr_name: (document.getElementById("tnName")?.value || "").trim() || "Pi 3B",
         hyperhdr_host: document.getElementById("tnHost").value.trim(),
         hyperhdr_rpc_port: parseInt(document.getElementById("tnRpcPort").value || "8090", 10),
+        pi_ssh_port: parseInt(document.getElementById("tnSshPort")?.value || "22", 10),
         pi_service_mode: document.getElementById("tnServiceMode").value,
         pi_lut_path: document.getElementById("tnLutPath").value.trim(),
         pi_ssh_user: document.getElementById("tnSshUser").value.trim() || "root",
         hdr_luminance_boost: parseFloat(document.getElementById("tnHdrBoost").value || "1.00"),
+        auto_push_swatch: document.getElementById("chkAutoPushSwatch") ? document.getElementById("chkAutoPushSwatch").checked : true,
+        auto_sync_hyperhdr_hdr: document.getElementById("chkAutoSyncHdr") ? document.getElementById("chkAutoSyncHdr").checked : false,
+        hdr_paper_white_nits: parseInt(document.getElementById("inpHdrNits")?.value || "203", 10),
         active_table_key: activeTableKey,
         table_trims: tunerTableTrims,
         swatch_oklch: tunerSwatchOklch,
@@ -2211,8 +2377,10 @@
       const prof = tn.profile || {};
       const st = tn.status || {};
       if (!tunerInitialLoaded) {
+        if (prof.hyperhdr_name) document.getElementById("tnName").value = prof.hyperhdr_name;
         if (prof.hyperhdr_host) document.getElementById("tnHost").value = prof.hyperhdr_host;
         if (prof.hyperhdr_rpc_port) document.getElementById("tnRpcPort").value = prof.hyperhdr_rpc_port;
+        if (prof.pi_ssh_port) document.getElementById("tnSshPort").value = prof.pi_ssh_port;
         if (prof.pi_service_mode) document.getElementById("tnServiceMode").value = prof.pi_service_mode;
         if (prof.pi_lut_path) document.getElementById("tnLutPath").value = prof.pi_lut_path;
         if (prof.pi_ssh_user) document.getElementById("tnSshUser").value = prof.pi_ssh_user;
@@ -2220,19 +2388,40 @@
           document.getElementById("tnHdrBoost").value = prof.hdr_luminance_boost;
           document.getElementById("tnBoostVal").textContent = Number(prof.hdr_luminance_boost).toFixed(2);
         }
+        if (prof.auto_push_swatch !== undefined && document.getElementById("chkAutoPushSwatch")) {
+          document.getElementById("chkAutoPushSwatch").checked = !!prof.auto_push_swatch;
+          syncAutoPushPillStyle();
+        }
+        if (prof.auto_sync_hyperhdr_hdr !== undefined && document.getElementById("chkAutoSyncHdr")) {
+          document.getElementById("chkAutoSyncHdr").checked = !!prof.auto_sync_hyperhdr_hdr;
+        }
+        if (prof.hdr_paper_white_nits && document.getElementById("inpHdrNits")) {
+          document.getElementById("inpHdrNits").value = prof.hdr_paper_white_nits;
+        }
         if (prof.active_table_key) activeTableKey = prof.active_table_key;
         if (prof.table_trims) tunerTableTrims = { ...tunerTableTrims, ...prof.table_trims };
         if (prof.swatch_oklch) tunerSwatchOklch = prof.swatch_oklch;
         if (prof.diodes && prof.diodes.length) tunerDiodes = prof.diodes;
         if (prof.palette) tunerPalette = prof.palette;
         tunerInitialLoaded = true;
+        syncTunerHeaderLabels();
         onServiceModeChange();
         renderTunerAll();
+      }
+      const passBadge = document.getElementById("tnPassSavedBadge");
+      const passInput = document.getElementById("tnSshPass");
+      if (passBadge) passBadge.textContent = prof.password_set ? "● Saved" : "";
+      if (passInput && prof.password_set && !passInput.value) {
+        passInput.placeholder = "Password saved (type to change)";
       }
       if (prof.resolved_lut_path && prof.resolved_service_unit) {
         const badge = document.getElementById("tnResolvedTargetBadge");
         if (badge) badge.textContent = `Target: ${prof.resolved_lut_path} (${prof.resolved_service_unit})`;
       }
+      const baseBadge = document.getElementById("tnBaseLutBadge");
+      if (baseBadge) baseBadge.textContent = st.has_base_lut ? "● Cached" : "";
+      if (st.hdr_tone_mapping !== undefined) renderHyperHdrModeBtn(!!st.hdr_tone_mapping);
+      if (tn.patterns) renderTestPatternsDropdown(tn.patterns);
       if (st.test_frame_active !== undefined) setTestModeBadge(st.test_frame_active);
       if (st.last_msg) setTunerFeedback(st.rpc_connected ? "ok" : "", st.last_msg);
     }
@@ -2254,8 +2443,11 @@
       syncCastWindowColor(hueObj.swatch);
       renderHueList();
       renderFaders();
-      // Stream swatch automatically when selecting a hue (and light up the red Stop button so user can turn it off anytime!)
-      armAndSendSwatch();
+      if (isAutoPushSwatchEnabled()) {
+        armAndSendSwatch();
+      } else {
+        tunerSaveQuiet();
+      }
     }
 
     function renderFaders() {
@@ -2302,8 +2494,13 @@
       document.getElementById(`fthumb-${chIdx}`).style.bottom = `calc(${pct}% - 5px)`;
       updateMixerReadout();
 
-      clearTimeout(huePreviewTimer);
-      huePreviewTimer = setTimeout(() => armAndSendSwatch(), 55);
+      if (testOutputMode === "pattern") {
+        clearTimeout(huePreviewTimer);
+        huePreviewTimer = setTimeout(() => tunerPreviewPatternOnLeds(), 90);
+      } else if (isAutoPushSwatchEnabled() || testOutputMode === "swatch") {
+        clearTimeout(huePreviewTimer);
+        huePreviewTimer = setTimeout(() => armAndSendSwatch(), 55);
+      }
     }
 
     function renderChTabs() {
@@ -2478,6 +2675,9 @@
         } else if (testOutputMode === "swatch") {
           clearTimeout(huePreviewTimer);
           huePreviewTimer = setTimeout(() => tunerPreviewCurrentHue(), 55);
+        } else if (testOutputMode === "pattern") {
+          clearTimeout(huePreviewTimer);
+          huePreviewTimer = setTimeout(() => tunerPreviewPatternOnLeds(), 95);
         }
       }
 
@@ -2518,7 +2718,8 @@
 
     async function tunerTestRpc(btnEl) {
       if (btnEl) btnEl.disabled = true;
-      setTunerFeedback("pending", "Connecting to HyperHDR JSON-RPC on Pi Zero W...");
+      const p = collectTunerPayload();
+      setTunerFeedback("pending", `Connecting to HyperHDR (${p.hyperhdr_name}) @ ${p.hyperhdr_host}:${p.hyperhdr_rpc_port}...`);
       try {
         const resp = await fetch("./api/tuner/test_rpc", {
           method: "POST",
@@ -2623,21 +2824,397 @@
       }
     }
 
+    async function fetchJsonSafe(url, opts) {
+      const resp = await fetch(url, opts);
+      const text = await resp.text();
+      let data = null;
+      try {
+        data = JSON.parse(text);
+      } catch (_) {
+        throw new Error(`HTTP ${resp.status}: ${text.slice(0, 180)}`);
+      }
+      if (!resp.ok && data && data.detail) {
+        throw new Error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail));
+      }
+      return data;
+    }
+
+    async function pollTunerBackgroundJob() {
+      while (true) {
+        await new Promise(r => setTimeout(r, 1000));
+        const snap = await fetchJsonSafe("./api/tuner/job", { method: "GET" });
+        if (snap.tuner) updateTunerUI(snap.tuner);
+        if (snap.running) {
+          setTunerFeedback("pending", snap.detail || "Working...");
+          continue;
+        }
+        return snap;
+      }
+    }
+
+    let tunerPatternsList = [];
+    let currentHyperHdrToneMap = false;
+
+    function isAutoPushSwatchEnabled() {
+      const el = document.getElementById("chkAutoPushSwatch");
+      return el ? !!el.checked : true;
+    }
+
+    function syncAutoPushPillStyle() {
+      const pill = document.getElementById("lblAutoPushPill");
+      const hint = document.getElementById("lblSilentStatusHint");
+      const autoOn = isAutoPushSwatchEnabled();
+      if (pill) {
+        pill.classList.toggle("silent-active", !autoOn);
+      }
+      if (hint) {
+        hint.textContent = autoOn
+          ? "Auto-Push Swatch is ON — uncheck 'Auto-Push Swatch to LEDs' to edit curves/hues silently over your own HDMI image."
+          : "SILENT LIVE HDMI EDIT ACTIVE — clicking hues, curves & OKLCH sliders will NOT override your live HDMI image!";
+        hint.style.color = autoOn ? "var(--muted)" : "#6ee7b7";
+      }
+    }
+
+    function onAutoPushToggle() {
+      syncAutoPushPillStyle();
+      if (!isAutoPushSwatchEnabled() && testOutputMode) {
+        tunerClearOverride();
+      } else {
+        tunerSaveQuiet();
+      }
+    }
+
+    function enableSilentLiveHdmiMode() {
+      const chk = document.getElementById("chkAutoPushSwatch");
+      if (chk) chk.checked = false;
+      syncAutoPushPillStyle();
+      tunerClearOverride();
+      setTunerFeedback("ok", "Silent Live HDMI Mode enabled — click any 30° hue, fader, OKLCH slider, or 5-bar curve without overriding your HDMI image!");
+    }
+
+    function renderHyperHdrModeBtn(isHdr) {
+      currentHyperHdrToneMap = !!isHdr;
+      const btn = document.getElementById("btnHyperHdrToneMap");
+      if (!btn) return;
+      btn.className = "hdr-mode-btn " + (isHdr ? "hdr-on" : "hdr-off");
+      btn.textContent = isHdr
+        ? "HyperHDR LUT Active: HDR (Table 1/0) — Click for SDR"
+        : "HyperHDR LUT Active: SDR (Table 2) — Click for HDR";
+    }
+
+    async function toggleHyperHdrMode(btnEl) {
+      if (btnEl) btnEl.disabled = true;
+      const nextState = !currentHyperHdrToneMap;
+      try {
+        const data = await fetchJsonSafe("./api/tuner/hdr_mode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: nextState, profile: collectTunerPayload() })
+        });
+        if (data.tuner) updateTunerUI(data.tuner);
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Updated HyperHDR HDR mode");
+      } catch (e) {
+        setTunerFeedback("err", `HyperHDR HDR toggle error: ${e.message || e}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    async function setVrroomHdrCustom(forceOn) {
+      try {
+        const data = await fetchJsonSafe("./api/tuner/vrroom_hdr_force", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: !!forceOn })
+        });
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Sent VRROOM HDR command");
+      } catch (e) {
+        setTunerFeedback("err", `VRROOM HDR command failed: ${e.message || e}`);
+      }
+    }
+
+    function renderTestPatternsDropdown(patterns) {
+      tunerPatternsList = Array.isArray(patterns) ? patterns : [];
+      const sel = document.getElementById("selTestPattern");
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = tunerPatternsList.map(p => {
+        const hdrTag = p.has_hdr10_mp4 ? " [HDR10 .mp4 Ready]" : "";
+        return `<option value="${escapeHtml(p.name)}">${escapeHtml(p.label || p.name)}${hdrTag}</option>`;
+      }).join("");
+      if (prev && tunerPatternsList.some(p => p.name === prev)) {
+        sel.value = prev;
+      }
+      onSelectTestPattern();
+    }
+
+    function getSelectedPatternObj() {
+      const sel = document.getElementById("selTestPattern");
+      const name = sel?.value || "builtin_spectrum_gradient.png";
+      return tunerPatternsList.find(p => p.name === name) || tunerPatternsList[0] || { name, is_builtin: true };
+    }
+
+    function getDirectPort8099Base() {
+      const host = window.location.hostname || "homeassistant.local";
+      return `http://${host}:8099`;
+    }
+
+    function onSelectTestPattern() {
+      const p = getSelectedPatternObj();
+      if (!p) return;
+      const thumb = document.getElementById("imgPatternThumb");
+      if (thumb) {
+        thumb.src = p.is_video ? "./api/tuner/patterns/file/builtin_spectrum_gradient.png" : `./api/tuner/patterns/file/${encodeURIComponent(p.name)}`;
+      }
+      const delBtn = document.getElementById("btnDeleteCustomPattern");
+      if (delBtn) delBtn.style.display = p.is_builtin ? "none" : "inline-block";
+
+      const dlBtn = document.getElementById("btnDownloadHdr10Mp4");
+      const cpBtn = document.getElementById("btnCopyHdr10Url");
+      const infoLbl = document.getElementById("lblPatternShareInfo");
+      const host = window.location.hostname || "homeassistant.local";
+      if (p.has_hdr10_mp4 && p.hdr10_mp4_name) {
+        if (dlBtn) dlBtn.style.display = "inline-block";
+        if (cpBtn) cpBtn.style.display = "inline-block";
+        if (infoLbl) {
+          infoLbl.textContent = `HDR10 Ready — Shield SMB: \\\\${host}\\share\\vrroom_test_patterns\\${p.hdr10_mp4_name} | VLC URL: ${getDirectPort8099Base()}/api/tuner/patterns/hdr10/${p.hdr10_mp4_name}`;
+        }
+      } else {
+        if (dlBtn) dlBtn.style.display = "none";
+        if (cpBtn) cpBtn.style.display = "none";
+        if (infoLbl) {
+          infoLbl.textContent = `SDR Ready (\\\\${host}\\share\\vrroom_test_patterns\\${p.name}) — Click 'Build True HDR10 (.mp4)' to generate 10-bit BT.2020 PQ video`;
+        }
+      }
+    }
+
+    async function tunerUploadCustomPattern(inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      setTunerFeedback("pending", `Uploading custom test pattern '${file.name}'...`);
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const data = await fetchJsonSafe("./api/tuner/patterns/upload", { method: "POST", body: fd });
+        if (data.tuner) updateTunerUI(data.tuner);
+        if (data.name && document.getElementById("selTestPattern")) {
+          document.getElementById("selTestPattern").value = data.name;
+          onSelectTestPattern();
+        }
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Pattern uploaded");
+      } catch (e) {
+        setTunerFeedback("err", `Pattern upload failed: ${e.message || e}`);
+      } finally {
+        inputEl.value = "";
+      }
+    }
+
+    async function deleteSelectedCustomPattern() {
+      const p = getSelectedPatternObj();
+      if (!p || p.is_builtin) return;
+      try {
+        const data = await fetchJsonSafe(`./api/tuner/patterns/${encodeURIComponent(p.name)}`, { method: "DELETE" });
+        if (data.tuner) updateTunerUI(data.tuner);
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Deleted custom pattern");
+      } catch (e) {
+        setTunerFeedback("err", `Delete failed: ${e.message || e}`);
+      }
+    }
+
+    function openPatternViewer(mode) {
+      const p = getSelectedPatternObj();
+      const url = `./api/tuner/pattern_viewer?name=${encodeURIComponent(p.name)}&mode=${encodeURIComponent(mode || 'sdr')}`;
+      window.open(url, "VRROOMPatternViewer");
+    }
+
+    async function buildAndOpenHdr10Pattern(btnEl) {
+      const p = getSelectedPatternObj();
+      const nits = parseInt(document.getElementById("inpHdrNits")?.value || "203", 10);
+      if (btnEl) btnEl.disabled = true;
+      setTunerFeedback("pending", `Encoding 10-bit HEVC Main10 BT.2020 ST.2084 PQ HDR10 loop for '${p.name}' (${nits} nits white)...`);
+      try {
+        const data = await fetchJsonSafe("./api/tuner/patterns/build_hdr10", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: p.name, paper_white_nits: nits })
+        });
+        if (data.tuner) updateTunerUI(data.tuner);
+        if (data.ok) {
+          document.getElementById("selTestPattern").value = p.name;
+          onSelectTestPattern();
+          openPatternViewer("hdr10");
+        }
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "HDR10 build complete");
+      } catch (e) {
+        setTunerFeedback("err", `HDR10 encode failed: ${e.message || e}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    function downloadCurrentHdr10Mp4() {
+      const p = getSelectedPatternObj();
+      if (p?.hdr10_mp4_name) {
+        window.open(`./api/tuner/patterns/hdr10/${encodeURIComponent(p.hdr10_mp4_name)}`, "_blank");
+      }
+    }
+
+    async function copyCurrentHdr10LanUrl() {
+      const p = getSelectedPatternObj();
+      if (!p?.hdr10_mp4_name) return;
+      const lanUrl = `${getDirectPort8099Base()}/api/tuner/patterns/hdr10/${encodeURIComponent(p.hdr10_mp4_name)}`;
+      try {
+        await navigator.clipboard.writeText(lanUrl);
+        setTunerFeedback("ok", `Copied Shield VLC/Kodi HDR10 Stream URL: ${lanUrl}`);
+      } catch (_) {
+        prompt("Copy this Direct LAN HDR10 Stream URL for VLC / Kodi on Shield:", lanUrl);
+      }
+    }
+
+    async function tunerPreviewPatternOnLeds(btnEl) {
+      const p = getSelectedPatternObj();
+      if (btnEl) btnEl.disabled = true;
+      try {
+        const data = await fetchJsonSafe("./api/tuner/patterns/preview_leds", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...collectTunerPayload(),
+            pattern_name: p.name,
+            preview_table_trim: document.getElementById("chkPreviewTableTrim")?.checked ?? true
+          })
+        });
+        if (data.ok) {
+          setTestModeBadge("pattern");
+          setTunerFeedback("ok", data.detail || "Simulating pattern on HyperHDR LEDs");
+        } else {
+          setTunerFeedback("err", data.detail || "Pattern simulation failed");
+        }
+      } catch (e) {
+        setTunerFeedback("err", `Pattern LED preview failed: ${e.message || e}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    async function tunerImportProfileJson(inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      try {
+        const txt = await file.text();
+        const parsed = JSON.parse(txt);
+        const data = await fetchJsonSafe("./api/tuner/import_profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(parsed)
+        });
+        if (data.tuner) {
+          tunerInitialLoaded = false;
+          updateTunerUI(data.tuner);
+        }
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Imported calibration profile!");
+      } catch (e) {
+        setTunerFeedback("err", `Profile import failed: ${e.message || e}`);
+      } finally {
+        inputEl.value = "";
+      }
+    }
+
+    async function tunerTestSsh(btnEl) {
+      if (btnEl) btnEl.disabled = true;
+      setTunerFeedback("pending", "Testing SSH authentication & probing target LUT file on Pi...");
+      try {
+        const data = await fetchJsonSafe("./api/tuner/test_ssh", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(collectTunerPayload())
+        });
+        if (data.tuner) updateTunerUI(data.tuner);
+        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "SSH check complete");
+      } catch (e) {
+        setTunerFeedback("err", `SSH test error: ${e.message || e}`);
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+      }
+    }
+
     async function tunerPullBaseLut(btnEl) {
       if (btnEl) btnEl.disabled = true;
-      setTunerFeedback("pending", "Connecting to Pi Zero W over SSH to locate & back up untouched factory lut_lin_tables.3d (takes ~30-60s over Wi-Fi)...");
+      setTunerFeedback("pending", "Starting background SSH/SCP pull of 144 MB Base LUT from Pi...");
       try {
-        const resp = await fetch("./api/tuner/pull_lut", {
+        const start = await fetchJsonSafe("./api/tuner/pull_lut?async_job=1", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ...collectTunerPayload(), force_refresh_orig: document.getElementById("chkForceRefreshLut")?.checked || false })
         });
-        const data = await resp.json();
-        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Finished");
+        if (!start.ok && !start.started) {
+          setTunerFeedback("err", start.detail || "Could not start Pull job");
+          return;
+        }
+        const finalSnap = await pollTunerBackgroundJob();
+        setTunerFeedback(finalSnap.ok ? "ok" : "err", finalSnap.detail || "Finished");
       } catch (e) {
-        setTunerFeedback("err", `Pull LUT error: ${e}`);
+        setTunerFeedback("err", `Pull LUT error: ${e.message || e}`);
       } finally {
         if (btnEl) btnEl.disabled = false;
+      }
+    }
+
+    async function tunerUploadBaseLut(inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      const EXPECTED_BYTES = 150994944;
+      const CHUNK_BYTES = 4 * 1024 * 1024; // 4 MB chunks — 4x under Home Assistant Ingress's 16 MB request limit!
+
+      if (file.size !== EXPECTED_BYTES) {
+        setTunerFeedback(
+          "err",
+          `Invalid file size (${file.size.toLocaleString()} bytes) — lut_lin_tables.3d must be exact 144 MB (150,994,944 bytes).`
+        );
+        inputEl.value = "";
+        return;
+      }
+
+      try {
+        await tunerSaveQuiet();
+        const totalChunks = Math.ceil(file.size / CHUNK_BYTES);
+        let offset = 0;
+        let chunkIdx = 0;
+        let lastData = null;
+
+        while (offset < file.size) {
+          chunkIdx++;
+          const end = Math.min(offset + CHUNK_BYTES, file.size);
+          const slice = file.slice(offset, end);
+          const pct = Math.round((end / file.size) * 100);
+          setTunerFeedback(
+            "pending",
+            `Uploading ${file.name} in 4 MB Ingress-safe chunks: ${(end / (1024 * 1024)).toFixed(0)} / 144 MB (${pct}%, chunk ${chunkIdx}/${totalChunks})...`
+          );
+
+          const qs = new URLSearchParams({
+            offset: String(offset),
+            total: String(file.size),
+            name: file.name
+          });
+          lastData = await fetchJsonSafe(`./api/tuner/upload_base_lut_chunk?${qs.toString()}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/octet-stream" },
+            body: slice
+          });
+          if (!lastData.ok) {
+            setTunerFeedback("err", lastData.detail || `Chunk ${chunkIdx} rejected`);
+            return;
+          }
+          offset = end;
+        }
+
+        if (lastData?.tuner) updateTunerUI(lastData.tuner);
+        setTunerFeedback("ok", lastData?.detail || "Uploaded 144 MB PC Base LUT!");
+      } catch (e) {
+        setTunerFeedback("err", `Upload PC .3d failed: ${e.message || e}`);
+      } finally {
+        inputEl.value = "";
       }
     }
 
@@ -2647,17 +3224,21 @@
       setTestModeBadge(false);
       const payload = collectTunerPayload();
       if (btnEl) btnEl.disabled = true;
-      setTunerFeedback("pending", `Compiling 144 MB 3-Block Nonlinear LUT & uploading to ${payload.pi_ssh_user}@${payload.hyperhdr_host} over SCP (takes ~35-75s on Pi Zero W Wi-Fi)...`);
+      setTunerFeedback("pending", `Starting 3-Table 144 MB LUT compilation & SCP deployment to ${payload.pi_ssh_user}@${payload.hyperhdr_host}...`);
       try {
-        const resp = await fetch("./api/tuner/deploy", {
+        const start = await fetchJsonSafe("./api/tuner/deploy?async_job=1", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        const data = await resp.json();
-        setTunerFeedback(data.ok ? "ok" : "err", data.detail || "Deploy complete");
+        if (!start.ok && !start.started) {
+          setTunerFeedback("err", start.detail || "Could not start Deploy job");
+          return;
+        }
+        const finalSnap = await pollTunerBackgroundJob();
+        setTunerFeedback(finalSnap.ok ? "ok" : "err", finalSnap.detail || "Deploy complete");
       } catch (e) {
-        setTunerFeedback("err", `Deploy failed: ${e}`);
+        setTunerFeedback("err", `Deploy failed: ${e.message || e}`);
       } finally {
         if (btnEl) btnEl.disabled = false;
       }
